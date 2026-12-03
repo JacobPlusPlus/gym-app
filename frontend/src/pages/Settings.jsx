@@ -1,66 +1,69 @@
-import { useEffect, useState } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
-import { useAuth } from '../context/useAuth'
+import { useEffect, useState } from 'react';
+import { Link, useOutletContext } from 'react-router-dom';
+import { useAuth } from '../context/useAuth';
+import PageBanner from '../components/PageBanner/PageBanner';
+import { SettingsIcon } from '../components/Icons';
 
-const STORAGE_KEY = 'gymAppPreferences'
+const STORAGE_KEY = 'gymAppPreferences';
 
 const defaultPreferences = {
   weightUnit: 'kg',
   restTime: '90',
   weeklyGoal: '4',
   workoutReminders: true,
-}
+};
 
 const readPreferences = (userId) => {
   try {
     return {
       ...defaultPreferences,
       ...JSON.parse(localStorage.getItem(`${STORAGE_KEY}:${userId}`) || '{}'),
-    }
+    };
   } catch {
-    return defaultPreferences
+    return defaultPreferences;
   }
-}
+};
 
 const Settings = () => {
-  const { theme, setTheme } = useOutletContext()
-  const { user } = useAuth()
-  const [preferences, setPreferences] = useState(() => readPreferences(user.id))
+  const { theme, setTheme } = useOutletContext();
+  const { user } = useAuth();
+  const [preferences, setPreferences] = useState(() => readPreferences(user.id));
 
   useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(preferences))
-  }, [preferences, user.id])
+    localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(preferences));
+  }, [preferences, user.id]);
 
   const updatePreference = (key, value) => {
-    setPreferences((current) => ({ ...current, [key]: value }))
-  }
+    setPreferences((current) => ({ ...current, [key]: value }));
+  };
 
-  const initials = user.username.trim().split(/\s+/).slice(0, 2)
-    .map((part) => part[0]).join('').toUpperCase()
+  const initials = user.username
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
 
   return (
     <div className="page settings-page">
-      <header className="settings-hero">
-        <div>
-          <span className="hero-kicker"><span className="hero-kicker-dot" /> YOUR SPACE, YOUR RULES</span>
-          <h1>Make it<br /><span>work for you.</span></h1>
-          <p>Fine-tune your training setup and make GymApp feel like yours.</p>
-        </div>
-        <div className="settings-hero-art" aria-hidden="true">
-          <div className="settings-gear">⚙</div>
-          <span className="settings-art-dot settings-art-dot-one" />
-          <span className="settings-art-dot settings-art-dot-two" />
-          <span className="settings-art-label">YOUR<br />PREFERENCES</span>
-        </div>
-        <div className="settings-hero-footer">
-          <span>SETTINGS</span>
-          <span>Changes are saved automatically</span>
-        </div>
-      </header>
+      <PageBanner
+        kicker="YOUR SPACE, YOUR RULES"
+        title="Make it work"
+        highlight="for you."
+        subtitle="Fine-tune your training setup and make GymApp feel like yours."
+        icon={<SettingsIcon />}
+        caption="YOUR PREFERENCES"
+        footerLeft="SETTINGS"
+        footerRight="Changes are saved automatically"
+      />
 
       <section className="settings-section">
         <div className="settings-section-heading">
-          <div><span className="eyebrow">THE LOOK</span><h2>Appearance</h2></div>
+          <div>
+            <span className="eyebrow">THE LOOK</span>
+            <h2>Appearance</h2>
+          </div>
           <span className="settings-section-number">01</span>
         </div>
         <article className="settings-card">
@@ -92,7 +95,10 @@ const Settings = () => {
 
       <section className="settings-section">
         <div className="settings-section-heading">
-          <div><span className="eyebrow">YOUR ROUTINE</span><h2>Workout preferences</h2></div>
+          <div>
+            <span className="eyebrow">YOUR ROUTINE</span>
+            <h2>Workout preferences</h2>
+          </div>
           <span className="settings-section-number">02</span>
         </div>
         <div className="settings-card-list">
@@ -146,7 +152,9 @@ const Settings = () => {
               onChange={(event) => updatePreference('weeklyGoal', event.target.value)}
             >
               {[2, 3, 4, 5, 6].map((goal) => (
-                <option key={goal} value={goal}>{goal} workouts / week</option>
+                <option key={goal} value={goal}>
+                  {goal} workouts / week
+                </option>
               ))}
             </select>
           </article>
@@ -155,7 +163,10 @@ const Settings = () => {
 
       <section className="settings-section">
         <div className="settings-section-heading">
-          <div><span className="eyebrow">STAY IN THE LOOP</span><h2>Reminders</h2></div>
+          <div>
+            <span className="eyebrow">STAY IN THE LOOP</span>
+            <h2>Reminders</h2>
+          </div>
           <span className="settings-section-number">03</span>
         </div>
         <article className="settings-card">
@@ -185,10 +196,12 @@ const Settings = () => {
           <p>{user.email}</p>
           <p>Language: English · GymApp version 1.0.0</p>
         </div>
-        <Link to="/profile" className="btn btn-secondary">View profile <span aria-hidden="true">→</span></Link>
+        <Link to="/profile" className="btn btn-secondary">
+          View profile <span aria-hidden="true">→</span>
+        </Link>
       </section>
     </div>
-  )
-}
+  );
+};
 
-export default Settings
+export default Settings;
