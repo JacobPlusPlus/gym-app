@@ -1,0 +1,752 @@
+/* ==========================================================
+   Exercise details modal – hero header, fixed tabs, scrolling body.
+   Reads your app variables; fallbacks keep light + dark working.
+   ========================================================== */
+
+.modal.exd-modal {
+  --exd-surface: var(--surface, #ffffff);
+  --exd-surface-2: var(--surface-2, #f3f4f7);
+  --exd-border: var(--border, #e3e6eb);
+  --exd-text: var(--text, #14171c);
+  --exd-muted: var(--text-muted, #65707f);
+  --exd-accent: var(--accent, #4f46e5);
+  --exd-on-accent: var(--on-accent, #ffffff);
+  --exd-danger: var(--danger, #d9444f);
+
+  position: relative;
+  width: min(900px, 100%);
+  height: min(86vh, 720px);
+  max-height: 90vh;
+  padding: 0;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  background: var(--exd-surface);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .modal.exd-modal {
+    --exd-surface: var(--surface, #171a20);
+    --exd-surface-2: var(--surface-2, #1f232b);
+    --exd-border: var(--border, #2c323c);
+    --exd-text: var(--text, #eef0f3);
+    --exd-muted: var(--text-muted, #97a1af);
+    --exd-accent: var(--accent, #818cf8);
+    --exd-danger: var(--danger, #f0707a);
+  }
+}
+
+:root[data-theme='dark'] .modal.exd-modal {
+  --exd-surface: var(--surface, #171a20);
+  --exd-surface-2: var(--surface-2, #1f232b);
+  --exd-border: var(--border, #2c323c);
+  --exd-text: var(--text, #eef0f3);
+  --exd-muted: var(--text-muted, #97a1af);
+  --exd-accent: var(--accent, #818cf8);
+  --exd-danger: var(--danger, #f0707a);
+}
+
+/* ---------- sidebar ---------- */
+
+.exd-side {
+  flex: 0 0 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  padding: 1.5rem 1.25rem;
+  overflow-y: auto;
+  background: var(--exd-surface-2);
+  border-right: 1px solid var(--exd-border);
+  scrollbar-width: thin;
+  scrollbar-color: var(--exd-border) transparent;
+}
+
+.exd-side-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.exd-thumb {
+  width: 100%;
+  max-width: 200px;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--exd-surface);
+  border: 1px solid var(--exd-border);
+  font-size: 3rem;
+}
+
+.exd-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.exd-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.exd-eyebrow {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--exd-accent);
+}
+
+.exd-heading h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: var(--exd-text);
+}
+
+.exd-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--exd-surface);
+  border: 1px solid var(--exd-border);
+}
+
+.exd-facts li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.82rem;
+}
+
+.exd-facts li + li {
+  border-top: 1px solid var(--exd-border);
+}
+
+.exd-facts svg {
+  width: 16px;
+  height: 16px;
+  color: var(--exd-accent);
+}
+
+.exd-facts span {
+  color: var(--exd-muted);
+}
+
+.exd-facts strong {
+  font-weight: 650;
+  color: var(--exd-text);
+}
+
+/* muscles (in sidebar) */
+
+.exd-muscles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.exd-muscles h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--exd-text);
+}
+
+.exd-muscle-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.exd-muscle-row > span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--exd-muted);
+}
+
+.exd-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.exd-pills span {
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.77rem;
+  line-height: 1.2;
+}
+
+.exd-pills.is-primary span {
+  font-weight: 600;
+  color: var(--exd-accent);
+  background: color-mix(in srgb, var(--exd-accent) 14%, transparent);
+}
+
+.exd-pills.is-secondary span {
+  font-weight: 500;
+  color: var(--exd-muted);
+  background: var(--exd-surface);
+  border: 1px solid var(--exd-border);
+}
+
+/* close button */
+
+.modal.exd-modal .exd-close {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--exd-border);
+  border-radius: 50%;
+  background: var(--exd-surface);
+  color: var(--exd-text);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal.exd-modal .exd-close:hover {
+  background: var(--exd-surface-2);
+}
+
+/* ---------- main column ---------- */
+
+.exd-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- tabs ---------- */
+
+.exd-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  padding: 0 4rem 0 1.5rem;
+  border-bottom: 1px solid var(--exd-border);
+  background: var(--exd-surface);
+}
+
+.exd-tab {
+  position: relative;
+  padding: 0.9rem 1rem;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--exd-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.exd-tab:first-child {
+  padding-left: 0;
+}
+
+.exd-tab:hover:not(.is-active) {
+  color: var(--exd-text);
+}
+
+.exd-tab.is-active {
+  color: var(--exd-text);
+  border-bottom-color: var(--exd-accent);
+}
+
+.exd-tab:focus-visible,
+.exd-toggle button:focus-visible,
+.modal.exd-modal .exd-close:focus-visible {
+  outline: 2px solid var(--exd-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- scrolling body ---------- */
+
+.exd-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.35rem 1.5rem 1.6rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--exd-border) transparent;
+}
+
+.exd-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.exd-body::-webkit-scrollbar-thumb {
+  background: var(--exd-border);
+  border-radius: 999px;
+}
+
+.exd-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+
+.exd-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.exd-section h3,
+.exd-card h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--exd-text);
+}
+
+.exd-text {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 0.93rem;
+  line-height: 1.6;
+  color: var(--exd-muted);
+}
+
+.exd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* ---------- steps (timeline) ---------- */
+
+.exd-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.exd-steps li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding-bottom: 1rem;
+}
+
+.exd-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.exd-steps li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 28px;
+  bottom: 2px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--exd-border);
+}
+
+.exd-step-num {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--exd-accent);
+  color: var(--exd-on-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.exd-steps p {
+  margin: 0;
+  padding-top: 0.2rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--exd-text);
+}
+
+/* ---------- tips / mistakes ---------- */
+
+.exd-guidance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.exd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.95rem 1rem;
+  border-radius: 14px;
+  background: var(--exd-surface-2);
+  border: 1px solid var(--exd-border);
+}
+
+.exd-card.is-tips {
+  background: color-mix(in srgb, var(--exd-accent) 7%, var(--exd-surface));
+  border-color: color-mix(in srgb, var(--exd-accent) 28%, var(--exd-border));
+}
+
+.exd-card.is-mistakes {
+  background: color-mix(in srgb, var(--exd-danger) 6%, var(--exd-surface));
+  border-color: color-mix(in srgb, var(--exd-danger) 25%, var(--exd-border));
+}
+
+.exd-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.exd-card li {
+  position: relative;
+  padding-left: 1.4rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--exd-muted);
+}
+
+.exd-card li::before {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 800;
+}
+
+.exd-card.is-tips li::before {
+  content: '✓';
+  color: var(--exd-accent);
+}
+
+.exd-card.is-mistakes li::before {
+  content: '✕';
+  color: var(--exd-danger);
+}
+
+/* ---------- progress ---------- */
+
+.exd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  border-radius: 14px;
+  background: var(--exd-surface-2);
+  border: 1px dashed var(--exd-border);
+  color: var(--exd-muted);
+  font-size: 0.88rem;
+}
+
+.exd-empty p {
+  margin: 0;
+  font-weight: 650;
+  color: var(--exd-text);
+}
+
+.exd-empty span {
+  max-width: 36ch;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.exd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.exd-stats article {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: var(--exd-surface-2);
+  border: 1px solid var(--exd-border);
+}
+
+.exd-stats article.is-highlight {
+  background: color-mix(in srgb, var(--exd-accent) 10%, var(--exd-surface));
+  border-color: color-mix(in srgb, var(--exd-accent) 35%, var(--exd-border));
+}
+
+.exd-stats small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--exd-muted);
+}
+
+.exd-stats strong {
+  font-size: 1.55rem;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--exd-text);
+}
+
+.exd-stats article.is-highlight strong {
+  color: var(--exd-accent);
+}
+
+.exd-stats strong em {
+  margin-left: 0.2rem;
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--exd-muted);
+}
+
+.exd-stats span {
+  font-size: 0.74rem;
+  color: var(--exd-muted);
+}
+
+.exd-toggle {
+  display: inline-flex;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border-radius: 9px;
+  background: var(--exd-surface-2);
+  border: 1px solid var(--exd-border);
+}
+
+.exd-toggle button {
+  padding: 0.3rem 0.7rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--exd-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exd-toggle button.is-active {
+  background: var(--exd-accent);
+  color: var(--exd-on-accent);
+}
+
+.exd-chart {
+  padding: 0.75rem 0.6rem 0.4rem;
+  border-radius: 14px;
+  background: var(--exd-surface-2);
+  border: 1px solid var(--exd-border);
+}
+
+.exd-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.exd-chart-grid {
+  stroke: var(--exd-border);
+  stroke-dasharray: 3 3;
+}
+
+.exd-chart-axis {
+  fill: var(--exd-muted);
+  font-size: 11px;
+}
+
+.exd-chart-dot {
+  fill: var(--exd-accent);
+  stroke: var(--exd-surface-2);
+  stroke-width: 2;
+}
+
+/* ---------- history ---------- */
+
+.exd-count {
+  margin-left: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--exd-surface-2);
+  border: 1px solid var(--exd-border);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--exd-muted);
+}
+
+.exd-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.exd-session {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: var(--exd-surface-2);
+  border: 1px solid var(--exd-border);
+}
+
+.exd-session-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.exd-session-date {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  color: var(--exd-text);
+}
+
+.exd-session-date span {
+  font-size: 0.78rem;
+  color: var(--exd-muted);
+}
+
+.exd-volume {
+  font-size: 0.78rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--exd-accent);
+}
+
+.exd-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.exd-set {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.22rem 0.6rem 0.22rem 0.25rem;
+  border-radius: 999px;
+  background: var(--exd-surface);
+  border: 1px solid var(--exd-border);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--exd-muted);
+}
+
+.exd-set b {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--exd-surface-2);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--exd-muted);
+}
+
+.exd-set strong {
+  color: var(--exd-text);
+}
+
+.exd-notes {
+  margin: 0;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--exd-muted);
+}
+
+/* ---------- mobile ---------- */
+
+@media (max-width: 760px) {
+  .modal.exd-modal {
+    height: 94vh;
+    max-height: 94vh;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .exd-side {
+    flex: 0 0 auto;
+    overflow: visible;
+    padding: 1.1rem;
+    gap: 1rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--exd-border);
+  }
+
+  .exd-side-head {
+    flex-direction: row;
+    align-items: center;
+    padding-right: 2.5rem;
+  }
+
+  .exd-thumb {
+    width: 72px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    font-size: 1.8rem;
+  }
+
+  .exd-heading h2 {
+    font-size: 1.2rem;
+  }
+
+  .exd-main {
+    flex: 0 0 auto;
+  }
+
+  .exd-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0 1.1rem;
+  }
+
+  .exd-body {
+    overflow: visible;
+    padding: 1.1rem 1.1rem 1.4rem;
+  }
+
+  .exd-guidance,
+  .exd-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exd-tab {
+    transition: none;
+  }
+}
