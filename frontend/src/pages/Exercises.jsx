@@ -1,145 +1,235 @@
-import { useEffect, useMemo, useState } from 'react'
-import ExerciseDetails from '../components/ExerciseDetails'
+import { useEffect, useMemo, useState } from 'react';
+import ExerciseDetails from '../components/ExerciseDetails';
+import PageBanner from '../components/PageBanner/PageBanner';
+import { ExercisesIcon } from '../components/Icons';
+import '../styles/Exercises.css';
 
 const exerciseImages = import.meta.glob('../assets/exercises/*.jpg', {
   eager: true,
   import: 'default',
   query: '?url',
-})
+});
 
-const ALL_GROUPS = 'All muscle groups'
+const DIFFICULTIES = ['All levels', 'Beginner', 'Intermediate', 'Advanced'];
 
 const Exercises = () => {
-  const [exercises, setExercises] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [search, setSearch] = useState('')
-  const [muscleGroup, setMuscleGroup] = useState(ALL_GROUPS)
-
-  // Nowy stan przechowujący wybrane ćwiczenie
-  const [selectedExercise, setSelectedExercise] = useState(null)
+  const [exercises, setExercises] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [search, setSearch] = useState('');
+  const [selectedMuscles, setSelectedMuscles] = useState([]);
+  const [difficulty, setDifficulty] = useState('All levels');
+  const [selectedExercise, setSelectedExercise] = useState(null);
 
   useEffect(() => {
     fetch('/api/exercises')
       .then((res) => {
-        if (!res.ok) throw new Error('Request failed')
-        return res.json()
+        if (!res.ok) throw new Error('Request failed');
+        return res.json();
       })
       .then((data) => setExercises(data))
       .catch((err) => setError(err.message))
-      .finally(() => setLoading(false))
-  }, [])
+      .finally(() => setLoading(false));
+  }, []);
 
   const muscleGroups = useMemo(
-    () => [ALL_GROUPS, ...new Set(exercises.map((exercise) => exercise.muscleGroup))],
+    () => [...new Set(exercises.map((exercise) => exercise.muscleGroup).filter(Boolean))],
     [exercises],
-  )
+  );
 
-  const filteredExercises = exercises.filter((exercise) => {
-    const matchesSearch = `${exercise.name} ${exercise.muscleGroup} ${exercise.equipment}`
-      .toLowerCase()
-      .includes(search.trim().toLowerCase())
+  const toggleMuscle = (group) => {
+    setSelectedMuscles((current) =>
+      current.includes(group) ? current.filter((item) => item !== group) : [...current, group],
+    );
+  };
 
-    const matchesMuscleGroup =
-      muscleGroup === ALL_GROUPS || exercise.muscleGroup === muscleGroup
+  const resetFilters = () => {
+    setSearch('');
+    setSelectedMuscles([]);
+    setDifficulty('All levels');
+  };
 
-    return matchesSearch && matchesMuscleGroup
-  })
+  const hasActiveFilters = search.trim().length > 0 || selectedMuscles.length > 0 || difficulty !== 'All levels';
+
+  const filteredExercises = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return exercises.filter((exercise) => {
+      const matchesSearch =
+        !query || `${exercise.name} ${exercise.muscleGroup} ${exercise.equipment}`.toLowerCase().includes(query);
+
+      const matchesMuscles = selectedMuscles.length === 0 || selectedMuscles.includes(exercise.muscleGroup);
+
+      const matchesDifficulty =
+        difficulty === 'All levels' || exercise.difficulty?.toLowerCase() === difficulty.toLowerCase();
+
+      return matchesSearch && matchesMuscles && matchesDifficulty;
+    });
+  }, [exercises, search, selectedMuscles, difficulty]);
 
   if (loading) {
-    return <div className="empty-state">Loading exercises...</div>
+    return (
+      <div className="page exercises-page">
+        <div className="empty-state">Loading exercises...</div>
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <div className="empty-state">
-        <p>Could not load exercises.</p>
-        <button className="btn btn-primary" onClick={() => window.location.reload()}>
-          Try again
-        </button>
+      <div className="page exercises-page">
+        <div className="empty-state">
+          <p>Could not load exercises.</p>
+          <button className="btn btn-primary" onClick={() => window.location.reload()}>
+            Try again
+          </button>
+        </div>
       </div>
-    )
+    );
   }
 
   return (
-    <div className="page">
-      <header className="page-header">
+    <div className="page exercises-page">
+      <PageBanner
+        kicker="EXERCISE LIBRARY"
+        title={
+          <>
+            Find your
+            <br />
+            next
+          </>
+        }
+        highlight="move."
+        subtitle="Explore popular strength exercises by muscle group and equipment."
+        icon={<ExercisesIcon />}
+        caption="BUILT FOR FORM"
+        footerLeft="STRENGTH CATALOG"
+        footerRight={`${exercises.length} exercises in library`}
+      />
+
+      <div className="section-heading">
         <div>
-          <p className="eyebrow">Exercise library</p>
-          <h1 className="page-title">Find your next move.</h1>
-          <p className="muted">
-            Explore popular strength exercises by muscle group and equipment.
-          </p>
+          <span className="eyebrow">EXERCISE CATALOG</span>
+          <h2>Browse movements</h2>
         </div>
-      </header>
-
-      <div className="toolbar">
-        <input
-          className="input"
-          type="search"
-          aria-label="Search exercises"
-          placeholder="Search exercises or equipment..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-
-        <select
-          className="input input-auto"
-          aria-label="Filter by muscle group"
-          value={muscleGroup}
-          onChange={(event) => setMuscleGroup(event.target.value)}
-        >
-          {muscleGroups.map((group) => (
-            <option key={group}>{group}</option>
-          ))}
-        </select>
-
-        <span className="muted" aria-live="polite">
-          {filteredExercises.length} exercises
-        </span>
       </div>
 
-      {filteredExercises.length > 0 ? (
-        <div className="exercise-grid">
-          {filteredExercises.map((exercise) => (
-            <article
-              className="card"
-              key={exercise.id}
-              onClick={() => setSelectedExercise(exercise)}
+      <section className="exercises-filter-panel" aria-label="Exercise filters">
+        <div className="exercises-filter-top">
+          <div className="exercises-search-wrap">
+            <input
+              className="input"
+              type="text"
+              aria-label="Search exercises or equipment"
+              placeholder="Search exercises or equipment..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            {search && (
+              <button
+                type="button"
+                className="exercises-clear-input"
+                aria-label="Clear search"
+                onClick={() => setSearch('')}
+              >
+                ×
+              </button>
+            )}
+          </div>
+
+          <select
+            className="input exercises-select"
+            aria-label="Filter by difficulty"
+            value={difficulty}
+            onChange={(event) => setDifficulty(event.target.value)}
+          >
+            {DIFFICULTIES.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </select>
+
+          <button type="button" className="exercises-reset-btn" onClick={resetFilters} disabled={!hasActiveFilters}>
+            Reset
+          </button>
+        </div>
+
+        <div className="exercises-filter-bottom">
+          <div className="exercises-muscle-list" role="group" aria-label="Select muscle groups">
+            <button
+              type="button"
+              className={`filter-chip ${selectedMuscles.length === 0 ? 'is-active' : ''}`}
+              aria-pressed={selectedMuscles.length === 0}
+              onClick={() => setSelectedMuscles([])}
             >
-              <div className="exercise-card-top">
-                <span className="exercise-mark">
-                  <img
-                    src={exerciseImages[`../assets/exercises/${exercise.image}`]}
-                    alt={`${exercise.name} exercise`}
-                  />
-                </span>
+              All muscles
+            </button>
 
-                <span className="badge">{exercise.difficulty}</span>
-              </div>
+            {muscleGroups.map((group) => {
+              const isSelected = selectedMuscles.includes(group);
+              return (
+                <button
+                  key={group}
+                  type="button"
+                  className={`filter-chip ${isSelected ? 'is-active' : ''}`}
+                  aria-pressed={isSelected}
+                  onClick={() => toggleMuscle(group)}
+                >
+                  {group}
+                </button>
+              );
+            })}
+          </div>
 
-              <h2>{exercise.name}</h2>
-
-              <p className="exercise-meta">
-                <span>{exercise.muscleGroup}</span>
-                <span>{exercise.equipment}</span>
-              </p>
-            </article>
-          ))}
+          <div className="exercises-filter-meta">
+            <span className="muted" aria-live="polite">
+              Showing <strong>{filteredExercises.length}</strong> of {exercises.length}
+            </span>
+          </div>
         </div>
-      ) : (
-        <div className="empty-state">
-          No exercises match your search. Try another name or muscle group.
-        </div>
-      )}
+      </section>
 
-      {/* Okno szczegółów ćwiczenia */}
-      <ExerciseDetails
-        exercise={selectedExercise}
-        onClose={() => setSelectedExercise(null)}
-      />
+      <section className="exercises-catalog-section">
+        {filteredExercises.length > 0 ? (
+          <div className="exercise-grid">
+            {filteredExercises.map((exercise) => (
+              <article className="card exercise-card" key={exercise.id} onClick={() => setSelectedExercise(exercise)}>
+                <div className="exercise-card-top">
+                  <span className="exercise-mark">
+                    <img
+                      src={exerciseImages[`../assets/exercises/${exercise.image}`]}
+                      alt={`${exercise.name} exercise`}
+                    />
+                  </span>
+
+                  <span className="badge">{exercise.difficulty}</span>
+                </div>
+
+                <h2>{exercise.name}</h2>
+
+                <p className="exercise-meta">
+                  <span>{exercise.muscleGroup}</span>
+                  <span>{exercise.equipment}</span>
+                </p>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <p>No exercises match your current filters.</p>
+            {hasActiveFilters && (
+              <button type="button" className="btn btn-secondary" onClick={resetFilters}>
+                Reset filters
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      <ExerciseDetails exercise={selectedExercise} onClose={() => setSelectedExercise(null)} />
     </div>
-  )
-}
+  );
+};
 
-export default Exercises
+export default Exercises;
