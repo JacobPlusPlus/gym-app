@@ -48,6 +48,10 @@ PORT=3000
 DATABASE_URL=postgres://gym:gym@localhost:5432/gym_app
 ```
 
+Opcjonalnie: formularz **Feedback** tworzy issues w tym repozytorium. Aby działał, dodaj do `backend/.env`
+`GITHUB_TOKEN` (fine-grained token tylko dla tego repozytorium, uprawnienie „Issues: Read and write”)
+oraz `GITHUB_REPO=JacobPlusPlus/gym-app`. Bez nich formularz pokazuje, że opinie nie są skonfigurowane.
+
 **3. Uruchomienie aplikacji**
 
 W głównym katalogu projektu wykonaj:
@@ -153,6 +157,10 @@ Create `backend/.env` based on `backend/.env.example`. For the local Docker data
 PORT=3000
 DATABASE_URL=postgres://gym:gym@localhost:5432/gym_app
 ```
+
+Optional: the **Feedback** form creates issues in this repository. To enable it, add `GITHUB_TOKEN`
+(a fine-grained token for this repository only, with "Issues: Read and write") and
+`GITHUB_REPO=JacobPlusPlus/gym-app` to `backend/.env`. Without them the form says feedback is not set up.
 
 **3. Start the application**
 

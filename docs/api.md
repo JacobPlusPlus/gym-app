@@ -27,6 +27,7 @@ Endpointy są dostępne pod prefiksem `/api`.
 | POST   | `/api/auth/logout`   | Kończy bieżącą sesję                      |
 | GET    | `/api/exercises`     | Pobiera listę ćwiczeń                     |
 | GET    | `/api/reports`       | Pobiera raporty zalogowanego użytkownika  |
+| POST   | `/api/feedback`      | Wysyła opinię jako issue w repozytorium GitHub |
 
 ### Uwierzytelnianie
 
@@ -63,6 +64,22 @@ Obiekt `user` zawiera pola `id`, `username`, `email`, `weightKg`, `heightCm` i `
 Wymaga tokenu Bearer i unieważnia bieżącą sesję. Zwraca `204 No Content`.
 
 Chronione endpointy zwracają `401 Unauthorized`, gdy tokenu brakuje, wygasł lub został unieważniony.
+
+### Opinie (feedback)
+
+#### POST `/api/feedback`
+
+Wymaga tokenu Bearer. Tworzy publiczne issue w repozytorium GitHub (bez nazwy użytkownika).
+
+```json
+{ "type": "bug", "message": "Minutnik zatrzymuje się po 5 minutach" }
+```
+
+`type` to `bug`, `idea` lub `other`, a `message` ma 10–2000 znaków. Issue dostaje etykietę `feedback`
+oraz `bug` lub `enhancement`. Odpowiedź `201 Created`: `{ "number": 42, "url": "https://github.com/..." }`.
+
+Błędy: `400` nieprawidłowe dane, `429` ponad 5 opinii na godzinę od jednego użytkownika (50 łącznie),
+`503` brak `GITHUB_TOKEN` / `GITHUB_REPO` w `backend/.env`, `502` GitHub odrzucił żądanie.
 
 ## 3. Ćwiczenia
 
@@ -266,6 +283,7 @@ All endpoints use the `/api` prefix.
 | POST   | `/api/auth/logout`   | Ends the current session                    |
 | GET    | `/api/exercises`     | Retrieves the exercise list                 |
 | GET    | `/api/reports`       | Retrieves reports for the authenticated user |
+| POST   | `/api/feedback`      | Sends feedback as an issue in the GitHub repository |
 
 ### Authentication
 
@@ -302,6 +320,22 @@ The `user` object contains `id`, `username`, `email`, `weightKg`, `heightCm` and
 Requires a Bearer token and revokes the current session. Returns `204 No Content`.
 
 Protected endpoints return `401 Unauthorized` when the token is missing, expired or revoked.
+
+### Feedback
+
+#### POST `/api/feedback`
+
+Requires a Bearer token. Creates a public issue in the GitHub repository (without the username).
+
+```json
+{ "type": "bug", "message": "The workout timer stops after 5 minutes" }
+```
+
+`type` is `bug`, `idea` or `other`, and `message` must be 10–2000 characters. The issue is labelled
+`feedback`, plus `bug` or `enhancement`. The `201 Created` response is `{ "number": 42, "url": "https://github.com/..." }`.
+
+Errors: `400` invalid input, `429` more than 5 messages per hour from one user (50 in total),
+`503` `GITHUB_TOKEN` / `GITHUB_REPO` missing from `backend/.env`, `502` GitHub refused the request.
 
 ## 3. Exercises
 
