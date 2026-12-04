@@ -128,6 +128,27 @@ export function SettingsIcon({ size = 20, ...props }) {
   );
 }
 
+export function FeedbackIcon({ size = 20, ...props }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 21l1.4-4.6A8.5 8.5 0 1 1 20.5 12Z" />
+      <path d="M8.5 10.5h7" />
+      <path d="M8.5 14h4.5" />
+    </svg>
+  );
+}
+
 export function LogoutIcon({ size = 20, ...props }) {
   return (
     <svg

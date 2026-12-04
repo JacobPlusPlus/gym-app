@@ -8,6 +8,7 @@ import {
   ReportsIcon,
   ProfileIcon,
   SettingsIcon,
+  FeedbackIcon,
   LogoutIcon,
   GymAppIcon,
   ChevronLeftIcon,
@@ -28,6 +29,7 @@ const NAV_SECTIONS = [
     items: [
       { to: '/profile', label: 'Profile', icon: ProfileIcon },
       { to: '/settings', label: 'Settings', icon: SettingsIcon },
+      { to: '/feedback', label: 'Feedback', icon: FeedbackIcon },
     ],
   },
 ];
