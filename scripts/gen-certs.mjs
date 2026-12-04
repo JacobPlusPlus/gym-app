@@ -1,16 +1,10 @@
-// makes a self-signed certificate for local https (used by both vite and the backend)
-//
 //   npm run certs              -> creates certs/ if it is missing or about to expire
 //   npm run certs -- --force   -> always makes a new one
-//
-// the browser will warn that the certificate is not trusted, that is expected for
-// a self-signed cert. click "Advanced" -> "Proceed to localhost" once.
 
 import { X509Certificate } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import selfsigned from 'selfsigned'
 
 const certDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'certs')
 const keyPath = join(certDir, 'localhost-key.pem')
@@ -34,6 +28,17 @@ const left = daysLeft()
 if (!force && left > RENEW_DAYS_BEFORE) {
   console.log(`certs: using existing certificate (${Math.floor(left)} days left)`)
   process.exit(0)
+}
+
+// loaded only when a new certificate is needed, so an existing one keeps working
+// even before `npm install` has been run
+let selfsigned
+try {
+  selfsigned = (await import('selfsigned')).default
+} catch (err) {
+  if (err.code !== 'ERR_MODULE_NOT_FOUND') throw err
+  console.error('certs: the "selfsigned" package is missing. Run "npm install" in the project root first.')
+  process.exit(1)
 }
 
 const notAfter = new Date()
