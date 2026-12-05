@@ -1,122 +1,119 @@
-import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "../context/useAuth";
+import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../context/useAuth';
+import PageBanner from '../components/PageBanner/PageBanner';
+import { WorkoutIcon } from '../components/Icons';
 
 const initialWorkouts = [
   {
     id: 1,
-    name: "Push",
-    subtitle: "Chest, shoulders, and triceps",
-    category: "Upper body",
-    level: "Intermediate",
+    name: 'Push',
+    subtitle: 'Chest, shoulders, and triceps',
+    category: 'Upper body',
+    level: 'Intermediate',
     duration: 60,
-    icon: "↗",
+    icon: '↗',
     items: [
-      { name: "Barbell Bench Press", sets: "4 × 8", muscle: "Chest" },
-      { name: "Incline Dumbbell Press", sets: "3 × 10", muscle: "Chest" },
-      { name: "Overhead Press", sets: "3 × 8", muscle: "Shoulders" },
-      { name: "Dumbbell Lateral Raise", sets: "3 × 12", muscle: "Shoulders" },
-      { name: "Triceps Pushdown", sets: "3 × 12", muscle: "Triceps" },
-      { name: "Push-Up", sets: "3 × max", muscle: "Chest" },
+      { name: 'Barbell Bench Press', sets: '4 × 8', muscle: 'Chest' },
+      { name: 'Incline Dumbbell Press', sets: '3 × 10', muscle: 'Chest' },
+      { name: 'Overhead Press', sets: '3 × 8', muscle: 'Shoulders' },
+      { name: 'Dumbbell Lateral Raise', sets: '3 × 12', muscle: 'Shoulders' },
+      { name: 'Triceps Pushdown', sets: '3 × 12', muscle: 'Triceps' },
+      { name: 'Push-Up', sets: '3 × max', muscle: 'Chest' },
     ],
   },
   {
     id: 2,
-    name: "Pull",
-    subtitle: "Back and biceps",
-    category: "Upper body",
-    level: "Intermediate",
+    name: 'Pull',
+    subtitle: 'Back and biceps',
+    category: 'Upper body',
+    level: 'Intermediate',
     duration: 75,
-    icon: "⌁",
+    icon: '⌁',
     items: [
-      { name: "Deadlift", sets: "4 × 5", muscle: "Back" },
-      { name: "Pull-Up", sets: "4 × 8–10", muscle: "Back" },
-      { name: "Dumbbell Row", sets: "4 × 8–10", muscle: "Back" },
-      { name: "Lat Pulldown", sets: "3 × 12", muscle: "Back" },
-      { name: "Face Pull", sets: "3 × 15", muscle: "Shoulders" },
-      { name: "Barbell Curl", sets: "3 × 10", muscle: "Biceps" },
-      { name: "Hammer Curl", sets: "3 × 12", muscle: "Biceps" },
+      { name: 'Deadlift', sets: '4 × 5', muscle: 'Back' },
+      { name: 'Pull-Up', sets: '4 × 8–10', muscle: 'Back' },
+      { name: 'Dumbbell Row', sets: '4 × 8–10', muscle: 'Back' },
+      { name: 'Lat Pulldown', sets: '3 × 12', muscle: 'Back' },
+      { name: 'Face Pull', sets: '3 × 15', muscle: 'Shoulders' },
+      { name: 'Barbell Curl', sets: '3 × 10', muscle: 'Biceps' },
+      { name: 'Hammer Curl', sets: '3 × 12', muscle: 'Biceps' },
     ],
   },
   {
     id: 3,
-    name: "Legs",
-    subtitle: "Legs and glutes",
-    category: "Lower body",
-    level: "Intermediate",
+    name: 'Legs',
+    subtitle: 'Legs and glutes',
+    category: 'Lower body',
+    level: 'Intermediate',
     duration: 65,
-    icon: "⌘",
+    icon: '⌘',
     items: [
-      { name: "Barbell Back Squat", sets: "4 × 8", muscle: "Legs" },
-      { name: "Leg Press", sets: "3 × 12", muscle: "Legs" },
-      { name: "Romanian Deadlift", sets: "3 × 10", muscle: "Hamstrings" },
-      { name: "Leg Extension", sets: "3 × 12", muscle: "Quadriceps" },
-      { name: "Leg Curl", sets: "3 × 12", muscle: "Hamstrings" },
-      { name: "Calf Raise", sets: "4 × 15", muscle: "Calves" },
+      { name: 'Barbell Back Squat', sets: '4 × 8', muscle: 'Legs' },
+      { name: 'Leg Press', sets: '3 × 12', muscle: 'Legs' },
+      { name: 'Romanian Deadlift', sets: '3 × 10', muscle: 'Hamstrings' },
+      { name: 'Leg Extension', sets: '3 × 12', muscle: 'Quadriceps' },
+      { name: 'Leg Curl', sets: '3 × 12', muscle: 'Hamstrings' },
+      { name: 'Calf Raise', sets: '4 × 15', muscle: 'Calves' },
     ],
   },
   {
     id: 4,
-    name: "Full Body",
-    subtitle: "A full-body session",
-    category: "Full body",
-    level: "Beginner",
+    name: 'Full Body',
+    subtitle: 'A full-body session',
+    category: 'Full body',
+    level: 'Beginner',
     duration: 45,
-    icon: "▤",
+    icon: '▤',
     items: [
-      { name: "Goblet Squat", sets: "3 × 12", muscle: "Legs" },
-      { name: "Dumbbell Bench Press", sets: "3 × 10", muscle: "Chest" },
-      { name: "Machine Row", sets: "3 × 12", muscle: "Back" },
-      { name: "Dumbbell Shoulder Press", sets: "3 × 10", muscle: "Shoulders" },
-      { name: "Plank", sets: "3 × 30 sec", muscle: "Core" },
+      { name: 'Goblet Squat', sets: '3 × 12', muscle: 'Legs' },
+      { name: 'Dumbbell Bench Press', sets: '3 × 10', muscle: 'Chest' },
+      { name: 'Machine Row', sets: '3 × 12', muscle: 'Back' },
+      { name: 'Dumbbell Shoulder Press', sets: '3 × 10', muscle: 'Shoulders' },
+      { name: 'Plank', sets: '3 × 30 sec', muscle: 'Core' },
     ],
   },
 ];
 
-const categories = ["All workouts", "Upper body", "Lower body", "Full body"];
+const categories = ['All workouts', 'Upper body', 'Lower body', 'Full body'];
 
 const Workout = () => {
   const { apiFetch } = useAuth();
   const [report, setReport] = useState(null);
   const [reportError, setReportError] = useState(false);
   const [workouts] = useState(initialWorkouts);
-  const [category, setCategory] = useState("All workouts");
-  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState('All workouts');
+  const [search, setSearch] = useState('');
   const [selectedWorkout, setSelectedWorkout] = useState(null);
   const [activeWorkout, setActiveWorkout] = useState(null);
   const [completedExercises, setCompletedExercises] = useState([]);
 
   useEffect(() => {
-    apiFetch("/api/reports")
+    apiFetch('/api/reports')
       .then(setReport)
       .catch(() => setReportError(true));
   }, [apiFetch]);
 
   const overview = [
-    { icon: "▦", value: report?.summary.workouts ?? "—", label: "Workouts completed" },
+    { icon: '▦', value: report?.summary.workouts ?? '—', label: 'Workouts completed' },
     {
-      icon: "↗",
-      value: report ? `${Number(report.summary.volume).toLocaleString("en")} kg` : "—",
-      label: "Total volume",
+      icon: '↗',
+      value: report ? `${Number(report.summary.volume).toLocaleString('en')} kg` : '—',
+      label: 'Total volume',
     },
     {
-      icon: "◷",
-      value: report
-        ? `${Math.floor(report.summary.minutes / 60)}h ${report.summary.minutes % 60}m`
-        : "—",
-      label: "Training time",
+      icon: '◷',
+      value: report ? `${Math.floor(report.summary.minutes / 60)}h ${report.summary.minutes % 60}m` : '—',
+      label: 'Training time',
     },
-    { icon: "▦", value: report?.summary.sets ?? "—", label: "Sets completed" },
+    { icon: '▦', value: report?.summary.sets ?? '—', label: 'Sets completed' },
   ];
 
   const nextWorkout = workouts[1];
 
   const filteredWorkouts = useMemo(() => {
     return workouts.filter((workout) => {
-      const matchesCategory =
-        category === "All workouts" || workout.category === category;
-      const matchesSearch = `${workout.name} ${workout.subtitle}`
-        .toLowerCase()
-        .includes(search.toLowerCase());
+      const matchesCategory = category === 'All workouts' || workout.category === category;
+      const matchesSearch = `${workout.name} ${workout.subtitle}`.toLowerCase().includes(search.toLowerCase());
       return matchesCategory && matchesSearch;
     });
   }, [workouts, category, search]);
@@ -129,9 +126,7 @@ const Workout = () => {
 
   const toggleExercise = (index) => {
     setCompletedExercises((previous) =>
-      previous.includes(index)
-        ? previous.filter((item) => item !== index)
-        : [...previous, index]
+      previous.includes(index) ? previous.filter((item) => item !== index) : [...previous, index],
     );
   };
 
@@ -142,17 +137,18 @@ const Workout = () => {
 
   return (
     <div className="page">
-      {/* Page heading */}
-      <header className="page-header">
-        <div>
-          <h1 className="page-title">Workouts</h1>
-          <p className="muted">Plan your sessions, reach your goals, and build consistency.</p>
-        </div>
-
-        <button className="btn btn-primary" onClick={() => startWorkout(workouts[0])}>
-          ▷ Start a workout
-        </button>
-      </header>
+      <PageBanner
+        kicker="WORKOUT SESSION"
+        title="Plan your"
+        highlight="sessions."
+        subtitle="Plan your sessions, reach your goals, and build consistency."
+        icon={<WorkoutIcon />}
+        caption={<>TIME TO WORK</>}
+        actionLabel="▶ Start a workout"
+        onAction={() => startWorkout(workouts[0])}
+        footerLeft="TRAINING PLAN"
+        footerRight={`${workouts.length} plans available`}
+      />
 
       {/* Weekly overview */}
       {reportError && (
@@ -192,10 +188,7 @@ const Workout = () => {
           ))}
         </div>
 
-        <button
-          className="btn btn-primary btn-block"
-          onClick={() => startWorkout(nextWorkout)}
-        >
+        <button className="btn btn-primary btn-block" onClick={() => startWorkout(nextWorkout)}>
           ▷ Start this plan
         </button>
       </section>
@@ -226,7 +219,7 @@ const Workout = () => {
             {categories.map((item) => (
               <button
                 key={item}
-                className={category === item ? "chip active" : "chip"}
+                className={category === item ? 'chip active' : 'chip'}
                 onClick={() => setCategory(item)}
               >
                 {item}
@@ -253,18 +246,12 @@ const Workout = () => {
 
               <div className="row row-between">
                 <span className="muted">{workout.level}</span>
-                <button
-                  className="btn-link"
-                  onClick={() => setSelectedWorkout(workout)}
-                >
+                <button className="btn-link" onClick={() => setSelectedWorkout(workout)}>
                   Details ›
                 </button>
               </div>
 
-              <button
-                className="btn btn-secondary btn-block stat-label"
-                onClick={() => startWorkout(workout)}
-              >
+              <button className="btn btn-secondary btn-block stat-label" onClick={() => startWorkout(workout)}>
                 ▷ Start workout
               </button>
             </article>
@@ -289,11 +276,7 @@ const Workout = () => {
             aria-labelledby="workout-dialog-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <button
-              className="modal-close"
-              onClick={() => setSelectedWorkout(null)}
-              aria-label="Close"
-            >
+            <button className="modal-close" onClick={() => setSelectedWorkout(null)} aria-label="Close">
               ×
             </button>
 
@@ -322,10 +305,7 @@ const Workout = () => {
               ))}
             </div>
 
-            <button
-              className="btn btn-primary btn-block stat-label"
-              onClick={() => startWorkout(selectedWorkout)}
-            >
+            <button className="btn btn-primary btn-block stat-label" onClick={() => startWorkout(selectedWorkout)}>
               ▷ Start workout
             </button>
           </section>
@@ -342,11 +322,7 @@ const Workout = () => {
             aria-labelledby="workout-session-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <button
-              className="modal-close"
-              onClick={() => setActiveWorkout(null)}
-              aria-label="Close workout"
-            >
+            <button className="modal-close" onClick={() => setActiveWorkout(null)} aria-label="Close workout">
               ×
             </button>
 
@@ -355,16 +331,13 @@ const Workout = () => {
               {activeWorkout.name}
             </h2>
             <p className="muted">
-              Exercises completed: {completedExercises.length} of{" "}
-              {activeWorkout.items.length}
+              Exercises completed: {completedExercises.length} of {activeWorkout.items.length}
             </p>
 
             <div className="progress stat-label">
               <div
                 style={{
-                  width: `${
-                    (completedExercises.length / activeWorkout.items.length) * 100
-                  }%`,
+                  width: `${(completedExercises.length / activeWorkout.items.length) * 100}%`,
                 }}
               />
             </div>
@@ -374,15 +347,8 @@ const Workout = () => {
                 const completed = completedExercises.includes(index);
 
                 return (
-                  <label
-                    className={`workout-session-row ${completed ? "completed" : ""}`}
-                    key={item.name}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={completed}
-                      onChange={() => toggleExercise(index)}
-                    />
+                  <label className={`workout-session-row ${completed ? 'completed' : ''}`} key={item.name}>
+                    <input type="checkbox" checked={completed} onChange={() => toggleExercise(index)} />
                     <span className="grow">
                       <strong>{item.name}</strong>
                       <small className="muted block">{item.muscle}</small>
@@ -393,10 +359,7 @@ const Workout = () => {
               })}
             </div>
 
-            <button
-              className="btn btn-primary btn-block stat-label"
-              onClick={finishWorkout}
-            >
+            <button className="btn btn-primary btn-block stat-label" onClick={finishWorkout}>
               Finish session
             </button>
           </section>

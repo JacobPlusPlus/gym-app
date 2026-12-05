@@ -1,38 +1,46 @@
-import { useEffect, useState } from 'react'
-import { useAuth } from '../context/useAuth'
+import { useEffect, useState } from 'react';
+import { useAuth } from '../context/useAuth';
+import PageBanner from '../components/PageBanner/PageBanner';
+import { ProfileIcon } from '../components/Icons';
 
 const Profile = () => {
-  const { user, apiFetch, updateUser } = useAuth()
-  const [editing, setEditing] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const [report, setReport] = useState(null)
+  const { user, apiFetch, updateUser } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [report, setReport] = useState(null);
   const [form, setForm] = useState({
     username: user.username,
     email: user.email,
     weightKg: user.weightKg ?? '',
     heightCm: user.heightCm ?? '',
-  })
+  });
 
   useEffect(() => {
     apiFetch('/api/reports')
       .then(setReport)
-      .catch((requestError) => setError(requestError.message))
-  }, [apiFetch])
+      .catch((requestError) => setError(requestError.message));
+  }, [apiFetch]);
 
-  const initials = user.username.trim().split(/\s+/).slice(0, 2)
-    .map((part) => part[0]).join('').toUpperCase()
-  const memberSince = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' })
-    .format(new Date(user.createdAt))
+  const initials = user.username
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+  const memberSince = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(
+    new Date(user.createdAt),
+  );
 
   const handleChange = (event) => {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
-  }
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
 
   const handleSubmit = async (event) => {
-    event.preventDefault()
-    setSaving(true)
-    setError('')
+    event.preventDefault();
+    setSaving(true);
+    setError('');
     try {
       const { user: updatedUser } = await apiFetch('/api/auth/me', {
         method: 'PATCH',
@@ -42,15 +50,15 @@ const Profile = () => {
           weightKg: form.weightKg === '' ? null : Number(form.weightKg),
           heightCm: form.heightCm === '' ? null : Number(form.heightCm),
         }),
-      })
-      updateUser(updatedUser)
-      setEditing(false)
+      });
+      updateUser(updatedUser);
+      setEditing(false);
     } catch (requestError) {
-      setError(requestError.message)
+      setError(requestError.message);
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const stats = [
     { icon: '◷', label: 'Workouts completed', value: report?.summary.workouts ?? '—' },
@@ -62,38 +70,36 @@ const Profile = () => {
     {
       icon: '◴',
       label: 'Training time',
-      value: report
-        ? `${Math.floor(report.summary.minutes / 60)} h ${report.summary.minutes % 60} m`
-        : '—',
+      value: report ? `${Math.floor(report.summary.minutes / 60)} h ${report.summary.minutes % 60} m` : '—',
     },
     { icon: '▦', label: 'Sets completed', value: report?.summary.sets ?? '—' },
-  ]
+  ];
 
   return (
     <div className="page">
-      <header className="page-header">
-        <div>
-          <h1 className="page-title">Your profile</h1>
-          <p className="muted">Manage your account details and see your training progress.</p>
-        </div>
-        <button
-          className="btn btn-primary"
-          onClick={() => {
-            if (!editing) {
-              setForm({
-                username: user.username,
-                email: user.email,
-                weightKg: user.weightKg ?? '',
-                heightCm: user.heightCm ?? '',
-              })
-            }
-            setEditing((current) => !current)
-            setError('')
-          }}
-        >
-          {editing ? 'Cancel' : 'Edit profile'}
-        </button>
-      </header>
+      <PageBanner
+        kicker="YOUR PROFILE"
+        title="Your"
+        highlight="profile."
+        subtitle="Manage your account details and see your training progress."
+        icon={<ProfileIcon />}
+        caption={<>OWN YOUR JOURNEY</>}
+        actionLabel={editing ? 'Cancel' : 'Edit profile'}
+        onAction={() => {
+          if (!editing) {
+            setForm({
+              username: user.username,
+              email: user.email,
+              weightKg: user.weightKg ?? '',
+              heightCm: user.heightCm ?? '',
+            });
+          }
+          setEditing((current) => !current);
+          setError('');
+        }}
+        footerLeft="ACCOUNT OVERVIEW"
+        footerRight="ACTIVE ACCOUNT"
+      />
 
       <section className="card row row-between">
         <div className="row">
@@ -121,7 +127,11 @@ const Profile = () => {
         ))}
       </section>
 
-      {error && <p className="login-notice" role="alert">{error}</p>}
+      {error && (
+        <p className="login-notice" role="alert">
+          {error}
+        </p>
+      )}
 
       <section className="card">
         <div className="card-header">
@@ -186,15 +196,27 @@ const Profile = () => {
           </form>
         ) : (
           <div className="profile-details-grid">
-            <div><span>Username</span><strong>{user.username}</strong></div>
-            <div><span>Email address</span><strong>{user.email}</strong></div>
-            <div><span>Weight</span><strong>{user.weightKg ? `${user.weightKg} kg` : 'Not set'}</strong></div>
-            <div><span>Height</span><strong>{user.heightCm ? `${user.heightCm} cm` : 'Not set'}</strong></div>
+            <div>
+              <span>Username</span>
+              <strong>{user.username}</strong>
+            </div>
+            <div>
+              <span>Email address</span>
+              <strong>{user.email}</strong>
+            </div>
+            <div>
+              <span>Weight</span>
+              <strong>{user.weightKg ? `${user.weightKg} kg` : 'Not set'}</strong>
+            </div>
+            <div>
+              <span>Height</span>
+              <strong>{user.heightCm ? `${user.heightCm} cm` : 'Not set'}</strong>
+            </div>
           </div>
         )}
       </section>
     </div>
-  )
-}
+  );
+};
 
-export default Profile
+export default Profile;

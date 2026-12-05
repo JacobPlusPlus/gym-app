@@ -1,0 +1,514 @@
+.modal.exd-modal {
+  position: relative;
+  width: min(820px, calc(100vw - 64px));
+  height: min(540px, calc(100vh - 64px));
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  font-size: clamp(12.5px, 0.85vw, 15px);
+}
+
+.exd-side {
+  flex: 0 0 clamp(175px, 25%, 245px);
+  display: flex;
+  flex-direction: column;
+  gap: 1.05em;
+  padding: 1.35em 1.25em;
+  overflow-y: auto;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.exd-thumb {
+  width: 100%;
+  max-width: clamp(88px, 13.5vw, 180px);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: clamp(1.7rem, 2.4vw, 2.6rem);
+}
+
+.exd-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.exd-title {
+  margin: 0;
+  padding-bottom: 0.95em;
+  border-bottom: 1px solid var(--border);
+  font-size: clamp(1.15rem, 1.5vw, 1.55rem);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.exd-facts {
+  display: flex;
+  flex-direction: column;
+}
+
+.exd-fact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  padding: 0.75em 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.exd-fact-item:first-child {
+  padding-top: 0.1em;
+}
+
+.exd-fact-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.exd-fact-item span {
+  font-size: 0.85em;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.exd-fact-item strong {
+  font-size: 0.96em;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.exd-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+/* Tab bar: tabs on the left, close button (X) on the right, both centered vertically */
+.exd-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1em;
+  min-height: 48px;
+  padding: 0 1em 0 1.55em;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.exd-tablist {
+  display: flex;
+  align-items: stretch;
+  gap: 1.4em;
+}
+
+.exd-tab {
+  display: flex;
+  align-items: center;
+  padding: 0 0.1em;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.94em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exd-tab:hover:not(.is-active) {
+  color: var(--text);
+}
+
+.exd-tab.is-active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.exd-close {
+  align-self: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.exd-close:hover {
+  background: var(--hover-bg);
+  color: var(--text);
+}
+
+.exd-tab:focus-visible,
+.exd-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.exd-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.2em 1.55em 1.4em;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.exd-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.exd-body::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.exd-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25em;
+}
+
+.exd-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+.exd-section h3 {
+  margin: 0;
+  font-size: 0.98em;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.exd-text {
+  margin: 0;
+  font-size: 0.92em;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.exd-steps {
+  list-style: none;
+  margin: 0.2em 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+}
+
+.exd-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75em;
+}
+
+.exd-step-num {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-soft-border);
+  color: var(--accent);
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+.exd-steps p {
+  margin: 0;
+  padding-top: 0.2em;
+  font-size: 0.92em;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.exd-tips-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  padding: 0.9em 1.05em;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.exd-tips-box h3 {
+  margin: 0;
+  font-size: 0.94em;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.exd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  padding: 2.2em 1.1em;
+  text-align: center;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.exd-empty p {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.exd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8em;
+}
+
+.exd-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  padding: 0.9em 1.05em;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.exd-stat-card small {
+  font-size: 0.84em;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.exd-stat-card strong {
+  font-size: 1.35em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.exd-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  padding: 1.05em 1.2em 0.9em;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.exd-chart-title {
+  margin: 0;
+  font-size: 0.98em;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.exd-bar-chart {
+  display: grid;
+  grid-template-columns: repeat(var(--exd-cols, 4), minmax(0, 1fr));
+  gap: 0.85em;
+  align-items: end;
+  min-height: 150px;
+  padding-top: 1.05em;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.55em;
+}
+
+.exd-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  gap: 0.4em;
+}
+
+.exd-bar-value {
+  font-size: 0.82em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.exd-bar-track {
+  width: 100%;
+  height: clamp(64px, 10.5vh, 92px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.exd-bar-fill {
+  width: clamp(28px, 5.5vw, 52px);
+  max-width: 100%;
+  border-radius: 6px 6px 0 0;
+  background: var(--accent);
+  transition:
+    height 0.2s ease,
+    opacity 0.15s ease;
+}
+
+.exd-bar-fill:hover {
+  opacity: 0.88;
+}
+
+.exd-bar-label {
+  font-size: 0.8em;
+  color: var(--text-muted);
+}
+
+.exd-recent-heading {
+  margin: 0 0 0.2em;
+  font-size: 0.98em;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.exd-history {
+  display: flex;
+  flex-direction: column;
+}
+
+.exd-session-row {
+  display: grid;
+  grid-template-columns: 90px 1fr auto;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.65em 0.2em;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9em;
+}
+
+.exd-session-row:last-child {
+  border-bottom: 0;
+}
+
+.exd-session-date {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.exd-session-sets {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.exd-session-volume {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .modal.exd-modal {
+    width: calc(100vw - 36px);
+    height: calc(100vh - 36px);
+    max-width: calc(100vw - 36px);
+    max-height: calc(100vh - 36px);
+    flex-direction: column;
+    overflow-y: auto;
+    font-size: 13px;
+  }
+
+  .exd-side {
+    flex: 0 0 auto;
+    overflow: visible;
+    padding: 1rem 1.1rem;
+    gap: 0.85rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .exd-thumb {
+    max-width: 112px;
+  }
+
+  .exd-title {
+    padding-bottom: 0.7rem;
+  }
+
+  .exd-facts {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .exd-fact-item {
+    padding: 0.25rem 0;
+    border-bottom: 0;
+  }
+
+  .exd-main {
+    flex: 0 0 auto;
+  }
+
+  .exd-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0 0.8rem 0 1.1rem;
+  }
+
+  .exd-body {
+    overflow: visible;
+    padding: 1.1rem;
+  }
+
+  .exd-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .exd-session-row {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+
+  .exd-session-sets,
+  .exd-session-volume {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exd-bar-fill {
+    transition: none;
+  }
+}

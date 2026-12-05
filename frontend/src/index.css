@@ -80,6 +80,15 @@
 }
 
 :root {
+  /* Shared layout and shape tokens used across every page. */
+  --space-page: 24px;
+  --space-section: 18px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-hero: 18px;
+  --text-page-title: clamp(28px, 3vw, 36px);
+  --text-section-title: 20px;
+
   font-family:
     system-ui,
     -apple-system,
