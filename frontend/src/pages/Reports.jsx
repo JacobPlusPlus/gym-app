@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/useAuth';
-import PageBanner from '../components/PageBanner/PageBanner';
-import { ReportsIcon } from '../components/Icons';
+import PageBanner from '../components/banner/PageBanner';
+import { ReportsIcon } from '../components/icons/Icons';
 
 const formatDate = (date, options = { month: 'short', day: 'numeric', year: 'numeric' }) =>
   new Intl.DateTimeFormat('en', options).format(new Date(`${date}T00:00:00`));

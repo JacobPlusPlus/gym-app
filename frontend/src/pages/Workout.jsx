@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/useAuth';
-import PageBanner from '../components/PageBanner/PageBanner';
-import { WorkoutIcon } from '../components/Icons';
+import PageBanner from '../components/banner/PageBanner';
+import { WorkoutIcon } from '../components/icons/Icons';
 
 const Workout = () => {
   const { apiFetch } = useAuth();

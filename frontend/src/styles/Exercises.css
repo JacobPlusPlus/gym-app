@@ -1,9 +1,9 @@
 .exercises-filter-panel {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
-  box-shadow: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -12,15 +12,15 @@
 
 .exercises-filter-top {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.75rem;
 }
 
 .exercises-search-wrap {
   position: relative;
-  flex: 1 1 260px;
-  min-width: 0;
+  flex: 1 1 auto;
+  min-width: 140px;
   display: flex;
   align-items: center;
 }
@@ -28,6 +28,7 @@
 .exercises-search-wrap .input {
   width: 100%;
   padding-right: 2.2rem;
+  background: var(--filter-input-bg);
 }
 
 .exercises-clear-input {
@@ -47,8 +48,10 @@
 }
 
 .exercises-select {
+  flex: 0 0 auto;
   width: auto;
   min-width: 155px;
+  background: var(--filter-input-bg);
 }
 
 .exercises-reset-btn {
@@ -58,7 +61,7 @@
   gap: 0.45rem;
   height: 44px;
   border: 1px solid var(--border);
-  background: var(--surface-2);
+  background: var(--filter-input-bg);
   color: var(--text);
   border-radius: var(--radius-input, 10px);
   padding: 0 1rem;
@@ -77,13 +80,6 @@
 }
 
 .exercises-reset-btn:hover:not(:disabled) {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--surface);
-  text-decoration: none;
-}
-
-.exercises-reset-btn:hover:not(:disabled) {
   background: var(--accent-soft);
   border-color: var(--accent-soft-border);
   color: var(--text);
@@ -91,11 +87,16 @@
 }
 
 .exercises-reset-btn:disabled {
-  background: transparent;
+  background: var(--filter-input-bg);
   color: var(--text-muted);
-  text-decoration: none;
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: default;
+}
+
+.exercises-search-wrap .input:focus,
+.exercises-select:focus {
+  background: var(--surface);
+  border-color: var(--accent);
 }
 
 .exercises-filter-bottom {
@@ -214,17 +215,27 @@
   margin: 0 7px;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 768px) {
   .exercises-filter-panel {
     padding: 0.95rem 1rem;
   }
 
+  .exercises-filter-top {
+    flex-wrap: wrap;
+  }
+
+  .exercises-search-wrap {
+    flex: 1 1 100%;
+  }
+
   .exercises-select {
-    width: 100%;
+    width: auto;
+    min-width: 130px;
+    flex-shrink: 1;
   }
 
   .exercises-reset-btn {
-    width: 100%;
+    width: auto;
   }
 
   .exercises-muscle-list {
@@ -234,5 +245,17 @@
 
   .exercises-filter-meta {
     margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .exercises-select,
+  .exercises-reset-btn {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .exercise-grid {
+    grid-template-columns: 1fr;
   }
 }

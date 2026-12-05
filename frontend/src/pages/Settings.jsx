@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import PageBanner from '../components/PageBanner/PageBanner';
-import { SettingsIcon } from '../components/Icons';
+import PageBanner from '../components/banner/PageBanner';
+import { SettingsIcon } from '../components/icons/Icons';
 
 const STORAGE_KEY = 'gymAppPreferences';
 

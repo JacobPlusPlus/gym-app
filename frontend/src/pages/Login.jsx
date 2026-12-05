@@ -1,62 +1,70 @@
-import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { GymAppIcon } from '../components/Icons'
-import { useAuth } from '../context/useAuth'
+import { useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { GymAppIcon } from '../components/icons/Icons';
+import { useAuth } from '../context/useAuth';
 
 function Login() {
-  const navigate = useNavigate()
-  const { user, login, register } = useAuth()
-  const [isRegistering, setIsRegistering] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const navigate = useNavigate();
+  const { user, login, register } = useAuth();
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (user) return <Navigate to="/" replace />
+  if (user) return <Navigate to="/" replace />;
 
   const handleSubmit = async (event) => {
-    event.preventDefault()
-    setError('')
-    const formData = new FormData(event.currentTarget)
-    const username = formData.get('username')
-    const email = formData.get('email')
-    const password = formData.get('password')
+    event.preventDefault();
+    setError('');
+    const formData = new FormData(event.currentTarget);
+    const username = formData.get('username');
+    const email = formData.get('email');
+    const password = formData.get('password');
 
     if (isRegistering && password !== formData.get('confirmPassword')) {
-      setError('Passwords do not match')
-      return
+      setError('Passwords do not match');
+      return;
     }
 
-    setIsSubmitting(true)
+    setIsSubmitting(true);
     try {
       if (isRegistering) {
-        await register(username, email, password)
+        await register(username, email, password);
       } else {
-        await login(email, password)
+        await login(email, password);
       }
-      navigate('/', { replace: true })
+      navigate('/', { replace: true });
     } catch (requestError) {
-      setError(requestError.message)
+      setError(requestError.message);
     } finally {
-      setIsSubmitting(false)
+      setIsSubmitting(false);
     }
-  }
+  };
 
   const toggleMode = () => {
-    setIsRegistering((current) => !current)
-    setError('')
-  }
+    setIsRegistering((current) => !current);
+    setError('');
+  };
 
   return (
     <main className="login-shell">
       <section className="login-showcase">
         <Link to="/" className="login-brand">
           <GymAppIcon />
-          <span><strong>Gym</strong>App</span>
+          <span>
+            <strong>Gym</strong>App
+          </span>
         </Link>
 
         <div className="login-showcase-copy">
-          <span className="hero-kicker"><span className="hero-kicker-dot" /> YOUR TRAINING, YOUR PACE</span>
-          <h1>Stronger starts<br />with <span>showing up.</span></h1>
+          <span className="hero-kicker">
+            <span className="hero-kicker-dot" /> YOUR TRAINING, YOUR PACE
+          </span>
+          <h1>
+            Stronger starts
+            <br />
+            with <span>showing up.</span>
+          </h1>
           <p>Make space for your goals. Keep track of your sessions. See how far you’ve come.</p>
         </div>
 
@@ -70,8 +78,12 @@ function Login() {
             <i />
             <span />
           </div>
-          <div className="login-art-chip login-art-chip-top">✦ <span>SHOW UP</span></div>
-          <div className="login-art-chip login-art-chip-bottom"><span>ONE SESSION AT A TIME</span> ↗</div>
+          <div className="login-art-chip login-art-chip-top">
+            ✦ <span>SHOW UP</span>
+          </div>
+          <div className="login-art-chip login-art-chip-bottom">
+            <span>ONE SESSION AT A TIME</span> ↗
+          </div>
         </div>
 
         <div className="login-showcase-footer">
@@ -91,10 +103,26 @@ function Login() {
         <div className="login-card">
           <div className="login-mobile-brand">
             <GymAppIcon />
-            <span><strong>Gym</strong>App</span>
+            <span>
+              <strong>Gym</strong>App
+            </span>
           </div>
           <span className="eyebrow">{isRegistering ? 'GET STARTED' : 'WELCOME BACK'}</span>
-          <h2>{isRegistering ? <>Create your<br />training account.</> : <>Sign in to your<br />training space.</>}</h2>
+          <h2>
+            {isRegistering ? (
+              <>
+                Create your
+                <br />
+                training account.
+              </>
+            ) : (
+              <>
+                Sign in to your
+                <br />
+                training space.
+              </>
+            )}
+          </h2>
           <p className="login-intro">
             {isRegistering
               ? 'Create an account to save your profile and training progress.'
@@ -172,7 +200,11 @@ function Login() {
               </>
             )}
 
-            {error && <p className="login-notice" role="alert">{error}</p>}
+            {error && (
+              <p className="login-notice" role="alert">
+                {error}
+              </p>
+            )}
 
             <button type="submit" className="btn btn-primary login-submit" disabled={isSubmitting}>
               {isSubmitting ? 'Please wait...' : isRegistering ? 'Create account' : 'Sign in'}
@@ -184,7 +216,7 @@ function Login() {
         <p className="login-legal">By continuing, you agree to focus on progress, not perfection.</p>
       </section>
     </main>
-  )
+  );
 }
 
-export default Login
+export default Login;
