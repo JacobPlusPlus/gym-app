@@ -3,10 +3,11 @@ import cors from 'cors'
 import https from 'node:https'
 import { readFileSync } from 'node:fs'
 import 'dotenv/config'
-import { initializeAuthSchema } from './db.js'
+import { initializeAuthSchema, initializePlansSchemaAndPresets } from './db.js'
 import authRouter from './routes/auth.js'
 import exercisesRouter from './routes/exercises.js'
 import feedbackRouter from './routes/feedback.js'
+import plansRouter from './routes/plans.js'
 import reportsRouter from './routes/reports.js'
 
 const app = express()
@@ -17,6 +18,7 @@ app.use(express.json())
 app.use('/api/auth', authRouter)
 app.use('/api/exercises', exercisesRouter)
 app.use('/api/feedback', feedbackRouter)
+app.use('/api/plans', plansRouter)
 app.use('/api/reports', reportsRouter)
 
 app.use((err, req, res, next) => {
@@ -41,6 +43,7 @@ async function startServer() {
   for (let attempt = 0; attempt < 30; attempt += 1) {
     try {
       await initializeAuthSchema()
+      await initializePlansSchemaAndPresets()
       break
     } catch (error) {
       if (attempt === 29) throw error

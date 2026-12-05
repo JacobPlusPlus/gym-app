@@ -33,13 +33,22 @@ CREATE TABLE exercises (
     difficulty   VARCHAR(20)              -- Beginner, Intermediate, Advanced
 );
 
--- a plan is one of the cards in the Workout tab (Day 1, Day 2, Day 4...)
+-- a plan is one of the cards in the Workout tab
+-- user_id is NULL for plans shared with everyone
 CREATE TABLE plans (
-    id         SERIAL PRIMARY KEY,
-    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name       VARCHAR(50) NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW()
+    id           SERIAL PRIMARY KEY,
+    user_id      INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    name         VARCHAR(100) NOT NULL,
+    slug         VARCHAR(80) NOT NULL,
+    subtitle     VARCHAR(120),
+    category     VARCHAR(40),
+    difficulty   VARCHAR(20),
+    duration_min INTEGER CHECK (duration_min > 0),
+    created_at   TIMESTAMP DEFAULT NOW()
 );
+
+CREATE UNIQUE INDEX plans_slug_unique_idx ON plans (slug);
+CREATE INDEX plans_user_id_idx ON plans (user_id);
 
 -- which exercises are in a plan and in what order
 CREATE TABLE plan_exercises (
