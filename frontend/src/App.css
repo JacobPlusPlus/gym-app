@@ -187,7 +187,7 @@
   width: 100%;
   min-height: 44px;
   padding: 0 13px;
-  background: var(--input-bg);
+  background: var(--filter-input-bg);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 10px;

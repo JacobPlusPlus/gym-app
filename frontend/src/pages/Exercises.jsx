@@ -114,7 +114,7 @@ const Exercises = () => {
         </div>
       </div>
 
-      <section className="exercises-filter-panel" aria-label="Exercise filters">
+      <section className="exercises-filter-section card" aria-label="Exercise filters">
         <div className="exercises-filter-top">
           <div className="exercises-search-wrap">
             <input
