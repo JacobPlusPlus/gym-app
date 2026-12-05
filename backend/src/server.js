@@ -7,6 +7,7 @@ import { initializeAuthSchema, initializePlansSchemaAndPresets } from './db.js'
 import authRouter from './routes/auth.js'
 import exercisesRouter from './routes/exercises.js'
 import feedbackRouter from './routes/feedback.js'
+import plansRouter from './routes/plans.js'
 import reportsRouter from './routes/reports.js'
 
 const app = express()
@@ -17,6 +18,7 @@ app.use(express.json())
 app.use('/api/auth', authRouter)
 app.use('/api/exercises', exercisesRouter)
 app.use('/api/feedback', feedbackRouter)
+app.use('/api/plans', plansRouter)
 app.use('/api/reports', reportsRouter)
 
 app.use((err, req, res, next) => {
