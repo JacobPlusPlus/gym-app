@@ -26,13 +26,14 @@ Endpointy są dostępne pod prefiksem `/api`.
 | PATCH  | `/api/auth/me`       | Aktualizuje profil zalogowanego użytkownika |
 | POST   | `/api/auth/logout`   | Kończy bieżącą sesję                      |
 | GET    | `/api/exercises`     | Pobiera listę ćwiczeń                     |
+| GET    | `/api/plans`         | Pobiera 12 wspólnych presetów                   |
 | GET    | `/api/reports`       | Pobiera raporty zalogowanego użytkownika  |
 | POST   | `/api/feedback`      | Wysyła opinię jako issue w repozytorium GitHub |
 
 ### Uwierzytelnianie
 
 Po rejestracji lub logowaniu API zwraca token sesji, ważny przez 7 dni. Przekazuj go w nagłówku
-`Authorization: Bearer <token>` przy endpointach profilu i raportów.
+`Authorization: Bearer <token>` przy endpointach profilu, planów i raportów.
 
 #### POST `/api/auth/register`
 
@@ -123,7 +124,49 @@ Każdy element zawiera:
 }
 ```
 
-## 4. Raporty treningowe
+## 4. Plany treningowe
+
+### GET `/api/plans`
+
+Wymaga tokenu Bearer. Zwraca 12 wspólnych presetów, posortowanych według ID. API nie udostępnia jeszcze tworzenia
+własnych planów.
+
+Przykładowa odpowiedź `200 OK`:
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Push — Classic Strength",
+    "slug": "push-classic-strength",
+    "subtitle": "Chest, shoulders, and triceps",
+    "category": "Push",
+    "difficulty": "Intermediate",
+    "durationMin": 60,
+    "isPreset": true,
+    "items": [
+      {
+        "exerciseId": 3,
+        "name": "Barbell Bench Press",
+        "equipment": "Barbell",
+        "muscleGroup": "Chest",
+        "image": "barbell-bench-press.jpg",
+        "difficulty": "Intermediate",
+        "sets": 4,
+        "reps": 6
+      }
+    ]
+  }
+]
+```
+
+Każdy plan zawiera metadane planu oraz `items` w kolejności wykonywania ćwiczeń. `isPreset` ma wartość
+`true` dla każdego zwracanego planu. Każdy element `items`
+zawiera identyfikator i dane ćwiczenia oraz liczbę serii i powtórzeń.
+
+Brak lub nieprawidłowy token zwraca `401 Unauthorized`; błąd bazy danych zwraca `500 Internal Server Error`.
+
+## 5. Raporty treningowe
 
 ### GET `/api/reports`
 
@@ -221,7 +264,7 @@ Przykład przedstawia strukturę odpowiedzi. Wartości są przykładowe.
 }
 ```
 
-## 5. Obsługa błędów
+## 6. Obsługa błędów
 
 API wykorzystuje standardowe kody statusu HTTP:
 
@@ -232,7 +275,7 @@ API wykorzystuje standardowe kody statusu HTTP:
 
 W przypadku błędu backend zwraca odpowiedź JSON zawierającą pole `error` z opisem problemu.
 
-## 6. Komunikacja z frontendem
+## 7. Komunikacja z frontendem
 
 Frontend korzysta z endpointów API za pomocą żądań `fetch()`.
 
@@ -252,11 +295,11 @@ if (!response.ok) {
 const exercises = await response.json();
 ```
 
-## 7. Aktualne ograniczenia API
+## 8. Aktualne ograniczenia API
 
 - API udostępnia rejestrację, logowanie, wylogowanie i edycję podstawowych danych profilu.
 - Endpoint raportów odczytuje identyfikator z sesji i nie przyjmuje identyfikatora użytkownika od klienta.
-- Tworzenie i edycja treningów nie są jeszcze dostępne przez API.
+- Tworzenie własnych planów oraz zapisywanie i edycja ukończonych treningów nie są jeszcze dostępne przez API.
 
 ---
 
@@ -282,13 +325,14 @@ All endpoints use the `/api` prefix.
 | PATCH  | `/api/auth/me`       | Updates the authenticated user's profile    |
 | POST   | `/api/auth/logout`   | Ends the current session                    |
 | GET    | `/api/exercises`     | Retrieves the exercise list                 |
+| GET    | `/api/plans`         | Retrieves the 12 shared presets                |
 | GET    | `/api/reports`       | Retrieves reports for the authenticated user |
 | POST   | `/api/feedback`      | Sends feedback as an issue in the GitHub repository |
 
 ### Authentication
 
 Registration and login return a session token valid for 7 days. Send it in the
-`Authorization: Bearer <token>` header for profile and report endpoints.
+`Authorization: Bearer <token>` header for profile, plan and report endpoints.
 
 #### POST `/api/auth/register`
 
@@ -379,7 +423,49 @@ Each item contains:
 }
 ```
 
-## 4. Workout Reports
+## 4. Workout Plans
+
+### GET `/api/plans`
+
+Requires a Bearer token. Returns the 12 shared presets, ordered by ID. The API does not yet support
+creating personal plans.
+
+Example `200 OK` response:
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Push — Classic Strength",
+    "slug": "push-classic-strength",
+    "subtitle": "Chest, shoulders, and triceps",
+    "category": "Push",
+    "difficulty": "Intermediate",
+    "durationMin": 60,
+    "isPreset": true,
+    "items": [
+      {
+        "exerciseId": 3,
+        "name": "Barbell Bench Press",
+        "equipment": "Barbell",
+        "muscleGroup": "Chest",
+        "image": "barbell-bench-press.jpg",
+        "difficulty": "Intermediate",
+        "sets": 4,
+        "reps": 6
+      }
+    ]
+  }
+]
+```
+
+Each plan contains its metadata and an `items` array ordered by exercise position. `isPreset` is
+`true` for every returned plan. Each item contains the exercise ID and
+details, plus the number of sets and reps.
+
+A missing or invalid token returns `401 Unauthorized`; a database error returns `500 Internal Server Error`.
+
+## 5. Workout Reports
 
 ### GET `/api/reports`
 
@@ -477,7 +563,7 @@ The example shows the response structure. The values are illustrative.
 }
 ```
 
-## 5. Error Handling
+## 6. Error Handling
 
 The API uses standard HTTP status codes:
 
@@ -488,7 +574,7 @@ The API uses standard HTTP status codes:
 
 When an error occurs, the backend returns a JSON response containing an `error` field with a description.
 
-## 6. Frontend Communication
+## 7. Frontend Communication
 
 The frontend accesses API endpoints using `fetch()` requests.
 
@@ -508,8 +594,8 @@ if (!response.ok) {
 const exercises = await response.json();
 ```
 
-## 7. Current API Limitations
+## 8. Current API Limitations
 
 - The API supports registration, sign-in, sign-out and editing basic profile details.
 - The reports endpoint reads the user ID from the session and does not accept a client-supplied user ID.
-- Creating and editing workouts is not yet available through the API.
+- Creating personal plans and saving or editing completed workouts is not yet available through the API.
