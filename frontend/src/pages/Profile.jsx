@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/useAuth';
-import PageBanner from '../components/PageBanner/PageBanner';
-import { ProfileIcon } from '../components/Icons';
+import PageBanner from '../components/banner/PageBanner';
+import { ProfileIcon } from '../components/icons/Icons';
 
 const Profile = () => {
   const { user, apiFetch, updateUser } = useAuth();

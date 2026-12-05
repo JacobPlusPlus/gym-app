@@ -1,4 +1,4 @@
-const exerciseDescriptions = {
+const ExerciseDescriptions = {
   'Barbell Back Squat': {
     description: 'A lower-body lift that builds strength through simultaneous knee and hip extension.',
     setup: 'Set the rack just below shoulder height and position the safety arms below your squat depth.',
@@ -112,4 +112,4 @@ const exerciseDescriptions = {
   },
 };
 
-export default exerciseDescriptions;
+export default ExerciseDescriptions;

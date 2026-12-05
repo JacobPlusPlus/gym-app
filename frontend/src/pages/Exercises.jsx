@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import ExerciseDetails from '../components/ExerciseDetails/ExerciseDetails';
-import PageBanner from '../components/PageBanner/PageBanner';
-import { ExercisesIcon } from '../components/Icons';
+import ExerciseDetails from '../features/exercises/ExerciseDetails';
+import PageBanner from '../components/banner/PageBanner';
+import { ExercisesIcon } from '../components/icons/Icons';
 import '../styles/Exercises.css';
 
 const exerciseImages = import.meta.glob('../assets/exercises/*.jpg', {

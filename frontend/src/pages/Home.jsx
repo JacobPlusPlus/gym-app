@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import PageBanner from '../components/PageBanner/PageBanner';
-import { DashboardBannerIcon } from '../components/Icons';
+import PageBanner from '../components/banner/PageBanner';
+import { DashboardBannerIcon } from '../components/icons/Icons';
 
 const formatDate = (date) =>
   new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(`${date}T00:00:00`));
