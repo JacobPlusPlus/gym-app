@@ -32,6 +32,8 @@ const Workout = () => {
   const [planFormError, setPlanFormError] = useState('');
   const [planFormSuccess, setPlanFormSuccess] = useState('');
   const [planSaving, setPlanSaving] = useState(false);
+  const [deletingPlanId, setDeletingPlanId] = useState(null);
+  const [planDeleteError, setPlanDeleteError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -193,6 +195,25 @@ const Workout = () => {
     }
   };
 
+  const deletePlan = async (workout) => {
+    const confirmed = window.confirm(
+      `Permanently delete "${workout.name}"? Existing workout history will remain but lose this plan name.`,
+    );
+    if (!confirmed) return;
+
+    setDeletingPlanId(workout.id);
+    setPlanDeleteError('');
+    try {
+      await apiFetch(`/api/plans/${workout.id}`, { method: 'DELETE' });
+      setWorkouts((current) => current.filter((plan) => plan.id !== workout.id));
+      setSelectedWorkout((current) => (current?.id === workout.id ? null : current));
+    } catch (error) {
+      setPlanDeleteError(error.message);
+    } finally {
+      setDeletingPlanId(null);
+    }
+  };
+
   return (
     <div className="page">
       <PageBanner
@@ -287,6 +308,11 @@ const Workout = () => {
         </div>
 
         {planFormSuccess && <p className="text-success" role="status">{planFormSuccess}</p>}
+        {planDeleteError && (
+          <div className="dashboard-notice" role="alert">
+            Could not delete workout plan: {planDeleteError}
+          </div>
+        )}
 
         {showPlanForm && (
           <form className="plan-builder card-subtitle" onSubmit={createPlan}>
@@ -526,9 +552,21 @@ const Workout = () => {
 
                 <div className="row row-between">
                   <span className="muted">{workout.difficulty || 'Level not set'}</span>
-                  <button className="btn-link" onClick={() => setSelectedWorkout(workout)}>
-                    Details ›
-                  </button>
+                  <div className="row row-tight">
+                    <button className="btn-link" onClick={() => setSelectedWorkout(workout)}>
+                      Details ›
+                    </button>
+                    {!workout.isPreset && (
+                      <button
+                        type="button"
+                        className="btn-link workout-delete-button"
+                        disabled={deletingPlanId === workout.id}
+                        onClick={() => deletePlan(workout)}
+                      >
+                        {deletingPlanId === workout.id ? 'Deleting…' : 'Delete'}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <button className="btn btn-secondary btn-block stat-label" onClick={() => startWorkout(workout)}>
