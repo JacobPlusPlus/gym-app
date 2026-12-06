@@ -25,7 +25,22 @@ const WorkoutCard = ({
     );
 
   return (
-    <article className={`card catalog-card ${className}`.trim()} onClick={() => onSelect?.(workout)}>
+    <article
+      className={`card catalog-card ${className}`.trim()}
+      role={onSelect ? 'button' : undefined}
+      tabIndex={onSelect ? 0 : undefined}
+      aria-haspopup={onSelect ? 'dialog' : undefined}
+      onClick={(event) => {
+        if (!onSelect) return;
+        event.currentTarget.focus();
+        onSelect(workout);
+      }}
+      onKeyDown={(event) => {
+        if (!onSelect || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        onSelect(workout);
+      }}
+    >
       <div className="catalog-card-top">
         <span className={markClassName} aria-hidden="true">
           {icon}

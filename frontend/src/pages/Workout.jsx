@@ -57,11 +57,11 @@ const Workout = () => {
     if (!planModal.open || exercises.length > 0) return undefined;
 
     const controller = new AbortController();
-    setExercisesLoading(true);
-    setExercisesError('');
 
     apiFetch('/api/exercises', { signal: controller.signal })
-      .then((data) => setExercises(Array.isArray(data) ? data : []))
+      .then((data) => {
+        if (!controller.signal.aborted) setExercises(Array.isArray(data) ? data : []);
+      })
       .catch((error) => {
         if (!controller.signal.aborted) setExercisesError(error.message);
       })
@@ -114,8 +114,23 @@ const Workout = () => {
     });
   }, [workouts, category, difficulty, search]);
 
-  const openCreatePlan = () => setPlanModal({ open: true, mode: 'create', plan: null });
-  const openPlanDetails = (plan) => setPlanModal({ open: true, mode: 'view', plan });
+  const ensureExercisesLoaded = () => {
+    if (exercises.length === 0) {
+      setExercisesLoading(true);
+      setExercisesError('');
+    }
+  };
+
+  const openCreatePlan = () => {
+    ensureExercisesLoaded();
+    setPlanModal({ open: true, mode: 'create', plan: null });
+  };
+
+  const openPlanDetails = (plan) => {
+    ensureExercisesLoaded();
+    setPlanModal({ open: true, mode: 'view', plan });
+  };
+
   const closePlanModal = () => setPlanModal((previous) => ({ ...previous, open: false }));
 
   /* Tymczasowo tylko lokalny stan. TODO: POST /api/plans (create) i PUT /api/plans/:id (edit). */

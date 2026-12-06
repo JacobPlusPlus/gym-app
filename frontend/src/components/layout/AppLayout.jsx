@@ -15,7 +15,9 @@ const storage = {
   set(key, value) {
     try {
       localStorage.setItem(key, value);
-    } catch {}
+    } catch {
+      // Ignorujemy błędy zapisu (np. tryb prywatny lub zablokowany storage)
+    }
   },
 };
 

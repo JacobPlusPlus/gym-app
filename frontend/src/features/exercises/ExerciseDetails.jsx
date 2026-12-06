@@ -177,33 +177,28 @@ const ReportsTab = ({ exerciseName, loading, error, stats }) => {
   );
 };
 
-const ExerciseDetails = ({ exercise, onClose }) => {
+const ExerciseDetailsContent = ({ exercise, onClose }) => {
   const { apiFetch } = useAuth();
   const [activeTab, setActiveTab] = useState('instructions');
   const [rawSets, setRawSets] = useState([]);
-  const [loadingReports, setLoadingReports] = useState(true);
+  const [loadingReports, setLoadingReports] = useState(false);
   const [reportsError, setReportsError] = useState('');
 
-  const exerciseId = exercise?.id;
-
-  useEffect(() => {
-    setActiveTab('instructions');
-    setRawSets([]);
-    setReportsError('');
-    setLoadingReports(true);
-  }, [exerciseId]);
+  const exerciseId = exercise.id;
 
   useEffect(() => {
     if (!exerciseId || activeTab !== 'reports') return undefined;
 
     const controller = new AbortController();
-    setLoadingReports(true);
-    setReportsError('');
 
     apiFetch(`/api/exercises/${exerciseId}/progress`, { signal: controller.signal })
-      .then((data) => setRawSets(Array.isArray(data) ? data : []))
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setRawSets(Array.isArray(data) ? data : []);
+        setReportsError('');
+      })
       .catch((err) => {
-        if (err.name === 'AbortError') return;
+        if (err.name === 'AbortError' || controller.signal.aborted) return;
         setRawSets([]);
         setReportsError(err.message);
       })
@@ -216,7 +211,13 @@ const ExerciseDetails = ({ exercise, onClose }) => {
 
   const reportStats = useMemo(() => buildExerciseReportStats(rawSets), [rawSets]);
 
-  if (!exercise) return null;
+  const handleTabChange = (tabIdValue) => {
+    setActiveTab(tabIdValue);
+    if (tabIdValue === 'reports') {
+      setLoadingReports(true);
+      setReportsError('');
+    }
+  };
 
   const muscleGroup = exercise.muscleGroup || exercise.muscle_group || 'General';
   const details = ExerciseDescriptions[exercise.name] || {};
@@ -278,7 +279,7 @@ const ExerciseDetails = ({ exercise, onClose }) => {
           aria-controls={panelId(tab.id)}
           tabIndex={activeTab === tab.id ? 0 : -1}
           className={`exd-tab ${activeTab === tab.id ? 'is-active' : ''}`}
-          onClick={() => setActiveTab(tab.id)}
+          onClick={() => handleTabChange(tab.id)}
         >
           {tab.label}
         </button>
@@ -301,6 +302,12 @@ const ExerciseDetails = ({ exercise, onClose }) => {
       )}
     </Modal>
   );
+};
+
+const ExerciseDetails = ({ exercise, onClose }) => {
+  if (!exercise) return null;
+
+  return <ExerciseDetailsContent key={exercise.id ?? exercise.name} exercise={exercise} onClose={onClose} />;
 };
 
 export default ExerciseDetails;

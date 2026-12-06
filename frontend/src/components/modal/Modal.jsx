@@ -50,7 +50,33 @@ const useModalBehavior = (active, onClose, dialogRef) => {
     dialogRef.current?.focus();
 
     const onKey = (e) => {
-      if (e.key === 'Escape' && modalStack[modalStack.length - 1] === token) closeRef.current?.();
+      if (modalStack[modalStack.length - 1] !== token) return;
+
+      if (e.key === 'Escape') {
+        closeRef.current?.();
+        return;
+      }
+
+      if (e.key !== 'Tab') return;
+
+      const focusable = Array.from(
+        dialogRef.current?.querySelectorAll(
+          'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      ).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (!first) {
+        e.preventDefault();
+        dialogRef.current?.focus();
+      } else if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
 
@@ -66,16 +92,16 @@ const useModalBehavior = (active, onClose, dialogRef) => {
 
 /*
   Props:
-  - open        (domyślnie true) – gdy false, nic nie renderuje
-  - onClose     – tło, przycisk × i Escape
-  - labelledBy  – id elementu z tytułem (aria-labelledby); alternatywnie ariaLabel
-  - sidebar     – lewa kolumna (opcjonalna)
-  - header      – lewa część paska nad treścią, obok przycisku × (np. zakładki)
-  - children    – przewijana treść
-  - footer      – opcjonalna stopka (na mobile przyklejona do dołu)
-  - zIndex      – opcjonalnie; bez niego obowiązuje z-index z globalnego .modal-overlay
-  - className   – dodatkowa klasa na kontenerze .modal
-  - closeLabel  – aria-label przycisku ×
+- open        (domyślnie true) – gdy false, nic nie renderuje
+- onClose     – tło, przycisk × i Escape
+- labelledBy  – id elementu z tytułem (aria-labelledby); alternatywnie ariaLabel
+- sidebar     – lewa kolumna (opcjonalna)
+- header      – lewa część paska nad treścią, obok przycisku × (np. zakładki)
+- children    – przewijana treść
+- footer      – opcjonalna stopka (na mobile przyklejona do dołu)
+- zIndex      – opcjonalnie; bez niego obowiązuje z-index z globalnego .modal-overlay
+- className   – dodatkowa klasa na kontenerze .modal
+- closeLabel  – aria-label przycisku ×
 */
 const Modal = ({
   open = true,

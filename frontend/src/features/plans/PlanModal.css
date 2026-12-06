@@ -1,37 +1,3 @@
-.modal.pm-modal {
-  position: relative;
-  width: min(820px, calc(100vw - 64px));
-  height: min(540px, calc(100vh - 64px));
-  padding: 0;
-  display: flex;
-  overflow: hidden;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow);
-  font-size: 14.5px;
-}
-
-.modal.pm-modal:focus {
-  outline: none;
-}
-
-.pm-side,
-.pm-body {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-}
-
-.pm-body::-webkit-scrollbar {
-  width: 6px;
-}
-
-.pm-body::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 999px;
-}
-
 .pm-close:focus-visible,
 .pm-back:focus-visible,
 .pm-remove:focus-visible,
@@ -46,18 +12,6 @@
 .pm-mini .pm-input,
 .pm-head-count {
   font-variant-numeric: tabular-nums;
-}
-
-/* Left column */
-.pm-side {
-  flex: 0 0 225px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px 18px;
-  overflow-y: auto;
-  background: var(--bg);
-  border-right: 1px solid var(--border);
 }
 
 .pm-title {
@@ -178,24 +132,13 @@
   min-height: 3.6em;
 }
 
-/* Right column */
-.pm-main {
+/* Header content inside .mdl-header-slot */
+.pm-head {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  background: var(--surface);
-}
-
-.pm-head {
-  flex: 0 0 auto;
-  display: flex;
   align-items: center;
   gap: 0.7em;
-  min-height: 48px;
-  padding: 0 1em 0 1.55em;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
 }
 
 .pm-head-title {
@@ -228,43 +171,14 @@
   color: var(--text);
 }
 
-.pm-close {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.pm-close:hover {
-  background: var(--hover-bg);
-  color: var(--text);
-}
-
 .pm-filters {
   flex: 0 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 170px;
   gap: 0.6em;
-  padding: 0.85em 1.55em;
+  padding-bottom: 0.85em;
+  margin-bottom: 0.85em;
   border-bottom: 1px solid var(--border);
-}
-
-.pm-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 1.2em 1.55em 1.4em;
 }
 
 .pm-panel {
@@ -449,35 +363,7 @@
   color: var(--text);
 }
 
-/* Footer */
-.pm-footer {
-  flex: 0 0 auto;
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6em;
-  padding: 0.8em 1.55em;
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-}
-
 @media (max-width: 900px) {
-  .modal.pm-modal {
-    width: calc(100vw - 36px);
-    height: calc(100vh - 36px);
-    flex-direction: column;
-    overflow-y: auto;
-    font-size: 14px;
-  }
-
-  .pm-side {
-    flex: 0 0 auto;
-    overflow: visible;
-    padding: 16px 18px;
-    gap: 14px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-
   .pm-title {
     padding-bottom: 12px;
   }
@@ -493,33 +379,8 @@
     border-bottom: 0;
   }
 
-  .pm-main,
-  .pm-body {
-    flex: 0 0 auto;
-    overflow: visible;
-  }
-
-  .pm-head {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    padding: 0 0.8rem 0 1.1rem;
-  }
-
   .pm-filters {
     grid-template-columns: 1fr;
-    padding: 0.85rem 1.1rem;
-  }
-
-  .pm-body {
-    padding: 1.1rem;
-  }
-
-  .pm-footer {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    padding: 0.8rem 1.1rem;
   }
 
   .pm-row {
