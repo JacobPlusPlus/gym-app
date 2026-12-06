@@ -58,7 +58,7 @@ a non-null `user_id` identifies a user's private plan.
 | id | serial | PK |
 | user_id | integer, nullable | FK -> users, cascade delete; null for shared presets |
 | name | varchar(100) | |
-| slug | varchar(80) | unique, stable preset identifier |
+| slug | varchar(80), nullable | stable preset identifier; unique among shared presets |
 | subtitle | varchar(120) | |
 | category | varchar(40) | used by Workout filters |
 | difficulty | varchar(20) | Beginner / Intermediate / Advanced |
@@ -154,7 +154,7 @@ erDiagram
         int id PK
         int user_id FK "nullable for presets"
         varchar name
-        varchar slug UK
+        varchar slug "nullable; unique for presets"
         varchar subtitle
         varchar category
         varchar difficulty
@@ -189,9 +189,12 @@ erDiagram
 
 ## How the tabs use it
 
-- **Workout** - reads shared presets through `GET /api/plans`.
-  Plan exercises are joined with `exercises` for their names and muscle groups. Personal plan
-  creation is not available yet.
+- **Workout** - reads shared presets and the signed-in user's plans through `GET /api/plans`.
+  Plan exercises are joined with `exercises` for their names and muscle groups. Users can create
+  private plans; a null `user_id` identifies a shared preset, while a non-null `user_id` identifies
+  its owner. Preset slugs are unique only among shared presets; private plans have no slug. Users
+  can permanently delete only their own plans; `plan_exercises` are removed by cascade, while linked
+  workouts are retained with `plan_id` set to `NULL`.
 - **Excersises** - reads `exercises`, filter by `muscle_group` / `equipment`
 - **Raport** - sums `workout_sets` (reps * weight_kg) per workout / per week
 - **Profile** - reads and updates `users`
