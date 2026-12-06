@@ -6,6 +6,7 @@ import { WorkoutIcon } from '../components/icons/Icons';
 import ActionButton from '../components/button/ActionButton';
 import '../styles/Workout.css';
 import WorkoutCard from '../components/cards/WorkoutCard';
+import PlanModal from '../features/plans/PlanModal';
 
 const DIFFICULTIES = ['All levels', 'Beginner', 'Intermediate', 'Advanced'];
 
@@ -17,9 +18,13 @@ const Workout = () => {
   const [category, setCategory] = useState('All workouts');
   const [difficulty, setDifficulty] = useState('All levels');
   const [search, setSearch] = useState('');
-  const [selectedWorkout, setSelectedWorkout] = useState(null);
   const [activeWorkout, setActiveWorkout] = useState(null);
   const [completedExercises, setCompletedExercises] = useState([]);
+
+  const [planModal, setPlanModal] = useState({ open: false, mode: 'view', plan: null });
+  const [exercises, setExercises] = useState([]);
+  const [exercisesLoading, setExercisesLoading] = useState(false);
+  const [exercisesError, setExercisesError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,22 +42,44 @@ const Workout = () => {
   }, [apiFetch]);
 
   useEffect(() => {
-    if (!selectedWorkout && !activeWorkout) return;
+    if (!activeWorkout) return;
 
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setSelectedWorkout(null);
-        setActiveWorkout(null);
-      }
+      if (event.key === 'Escape') setActiveWorkout(null);
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedWorkout, activeWorkout]);
+  }, [activeWorkout]);
+
+  /* Ćwiczenia ładowane raz, przy pierwszym otwarciu PlanModal (w dowolnym trybie, bo z view można przejść do edit). */
+  useEffect(() => {
+    if (!planModal.open || exercises.length > 0) return undefined;
+
+    const controller = new AbortController();
+    setExercisesLoading(true);
+    setExercisesError('');
+
+    apiFetch('/api/exercises', { signal: controller.signal })
+      .then((data) => setExercises(Array.isArray(data) ? data : []))
+      .catch((error) => {
+        if (!controller.signal.aborted) setExercisesError(error.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setExercisesLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [planModal.open, exercises.length, apiFetch]);
 
   const categories = useMemo(
     () => ['All workouts', ...new Set(workouts.map((workout) => workout.category).filter(Boolean)), 'My Plans'],
     [workouts],
+  );
+
+  const planCategories = useMemo(
+    () => categories.filter((item) => item !== 'All workouts' && item !== 'My Plans'),
+    [categories],
   );
 
   const resetFilters = () => {
@@ -87,8 +114,25 @@ const Workout = () => {
     });
   }, [workouts, category, difficulty, search]);
 
+  const openCreatePlan = () => setPlanModal({ open: true, mode: 'create', plan: null });
+  const openPlanDetails = (plan) => setPlanModal({ open: true, mode: 'view', plan });
+  const closePlanModal = () => setPlanModal((previous) => ({ ...previous, open: false }));
+
+  /* Tymczasowo tylko lokalny stan. TODO: POST /api/plans (create) i PUT /api/plans/:id (edit). */
+  const handlePlanSubmit = (data) => {
+    if (data.id) {
+      const updated = { ...planModal.plan, ...data };
+      setWorkouts((previous) => previous.map((workout) => (workout.id === data.id ? updated : workout)));
+      setPlanModal({ open: true, mode: 'view', plan: updated });
+      return;
+    }
+
+    setWorkouts((previous) => [{ ...data, id: `local-${Date.now()}`, isCustom: true }, ...previous]);
+    setPlanModal({ open: false, mode: 'create', plan: null });
+  };
+
   const startWorkout = (workout) => {
-    setSelectedWorkout(null);
+    closePlanModal();
     setActiveWorkout(workout);
     setCompletedExercises([]);
   };
@@ -126,7 +170,7 @@ const Workout = () => {
           <h2>Browse workout plans</h2>
         </div>
 
-        <ActionButton label="+ Create new plan" onClick={() => {}} />
+        <ActionButton label="+ Create new plan" onClick={openCreatePlan} />
       </div>
 
       <FilterPanel
@@ -171,7 +215,7 @@ const Workout = () => {
                 className="workout-card"
                 markClassName="workout-card-mark"
                 workout={workout}
-                onSelect={setSelectedWorkout}
+                onSelect={openPlanDetails}
               />
             ))}
           </div>
@@ -194,53 +238,19 @@ const Workout = () => {
         </div>
       )}
 
-      {/* Plan details modal */}
-      {selectedWorkout && (
-        <div className="modal-overlay" onClick={() => setSelectedWorkout(null)}>
-          <section
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="workout-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button className="modal-close" onClick={() => setSelectedWorkout(null)} aria-label="Close">
-              ×
-            </button>
-
-            <span className="eyebrow">Plan details</span>
-            <h2 id="workout-dialog-title" className="stat-label">
-              {selectedWorkout.name} — workout plan
-            </h2>
-            <p className="muted">{selectedWorkout.subtitle}</p>
-
-            <div className="row row-tight stat-label">
-              <span className="badge">{selectedWorkout.durationMin} min</span>
-              <span className="badge">{selectedWorkout.items?.length ?? 0} exercises</span>
-              <span className="badge">{selectedWorkout.difficulty}</span>
-            </div>
-
-            <div>
-              {(selectedWorkout.items ?? []).map((item, index) => (
-                <div className="list-row" key={item.exerciseId ?? `${item.name}-${index}`}>
-                  <span className="icon-box">{index + 1}</span>
-                  <div className="grow">
-                    <strong>{item.name}</strong>
-                    <p className="muted">{item.muscleGroup}</p>
-                  </div>
-                  <span className="muted">
-                    {item.sets} × {item.reps}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <button className="btn btn-primary btn-block stat-label" onClick={() => startWorkout(selectedWorkout)}>
-              ▷ Start workout
-            </button>
-          </section>
-        </div>
-      )}
+      {/* Plan modal: view / create / edit */}
+      <PlanModal
+        isOpen={planModal.open}
+        mode={planModal.mode}
+        plan={planModal.plan}
+        onClose={closePlanModal}
+        onSubmit={handlePlanSubmit}
+        onStart={startWorkout}
+        exercises={exercises}
+        exercisesLoading={exercisesLoading}
+        exercisesError={exercisesError}
+        categories={planCategories}
+      />
 
       {/* Active workout modal */}
       {activeWorkout && (
