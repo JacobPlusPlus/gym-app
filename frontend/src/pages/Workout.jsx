@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/useAuth';
 import PageBanner from '../components/banner/PageBanner';
+import FilterPanel from '../components/filters/FilterPanel';
 import { WorkoutIcon } from '../components/icons/Icons';
+import '../styles/Workout.css';
+import WorkoutCard from '../components/cards/WorkoutCard';
+
+const DIFFICULTIES = ['All levels', 'Beginner', 'Intermediate', 'Advanced'];
 
 const Workout = () => {
   const { apiFetch } = useAuth();
@@ -38,8 +43,22 @@ const Workout = () => {
       .catch(() => setReportError(true));
   }, [apiFetch]);
 
+  useEffect(() => {
+    if (!selectedWorkout && !activeWorkout) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSelectedWorkout(null);
+        setActiveWorkout(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedWorkout, activeWorkout]);
+
   const categories = useMemo(
-    () => ['All workouts', ...new Set(workouts.map((workout) => workout.category))],
+    () => ['All workouts', ...new Set(workouts.map((workout) => workout.category).filter(Boolean)), 'My Plans'],
     [workouts],
   );
   const nextWorkout = workouts[0] ?? null;
@@ -59,14 +78,34 @@ const Workout = () => {
     { icon: '▦', value: report?.summary.sets ?? '—', label: 'Sets completed' },
   ];
 
+  const resetFilters = () => {
+    setSearch('');
+    setCategory('All workouts');
+    setDifficulty('All levels');
+  };
+
+  const hasActiveFilters = search.trim().length > 0 || category !== 'All workouts' || difficulty !== 'All levels';
+
   const filteredWorkouts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
     return workouts.filter((workout) => {
-      const matchesCategory = category === 'All workouts' || workout.category === category;
-      const matchesDifficulty = difficulty === 'All levels' || workout.difficulty === difficulty;
-      const searchableText = [workout.name, workout.subtitle, ...workout.items.map((item) => item.name)]
+      const isUserPlan = Boolean(workout.userId ?? workout.user_id ?? workout.isCustom);
+      const matchesCategory =
+        category === 'All workouts' || (category === 'My Plans' ? isUserPlan : workout.category === category);
+      const matchesDifficulty =
+        difficulty === 'All levels' || workout.difficulty?.toLowerCase() === difficulty.toLowerCase();
+      const items = Array.isArray(workout.items) ? workout.items : [];
+      const searchableText = [
+        workout.name,
+        workout.subtitle,
+        workout.category,
+        ...items.flatMap((item) => [item.name, item.muscleGroup]),
+      ]
+        .filter(Boolean)
         .join(' ')
         .toLowerCase();
-      const matchesSearch = searchableText.includes(search.trim().toLowerCase());
+      const matchesSearch = !query || searchableText.includes(query);
       return matchesCategory && matchesDifficulty && matchesSearch;
     });
   }, [workouts, category, difficulty, search]);
@@ -87,6 +126,9 @@ const Workout = () => {
     setActiveWorkout(null);
     setCompletedExercises([]);
   };
+
+  const activeItems = Array.isArray(activeWorkout?.items) ? activeWorkout.items : [];
+  const progressPercent = activeItems.length ? (completedExercises.length / activeItems.length) * 100 : 0;
 
   return (
     <div className="page">
@@ -133,15 +175,15 @@ const Workout = () => {
         ) : nextWorkout ? (
           <>
             <h2 className="stat-label">
-              {nextWorkout.name} — {nextWorkout.subtitle.toLowerCase()}
+              {nextWorkout.subtitle ? `${nextWorkout.name} — ${nextWorkout.subtitle.toLowerCase()}` : nextWorkout.name}
             </h2>
             <p className="muted">
-              {nextWorkout.items.length} exercises · about {nextWorkout.durationMin} min
+              {nextWorkout.items?.length ?? 0} exercises · about {nextWorkout.durationMin} min
             </p>
 
             <div className="card-subtitle">
-              {nextWorkout.items.slice(0, 3).map((item, index) => (
-                <div className="list-row" key={item.exerciseId}>
+              {(nextWorkout.items ?? []).slice(0, 3).map((item, index) => (
+                <div className="list-row" key={item.exerciseId ?? `${item.name}-${index}`}>
                   <span className="icon-box">{index + 1}</span>
                   <strong className="grow">{item.name}</strong>
                   <span className="muted">
@@ -160,106 +202,77 @@ const Workout = () => {
         )}
       </section>
 
-      {/* Workout plans */}
-      <section className="card">
-        <div className="card-header row row-between">
-          <div>
-            <h2>Workout library</h2>
-            <p className="muted">Choose a session that fits your training plan.</p>
-          </div>
-          <span className="muted">{filteredWorkouts.length} plans</span>
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">WORKOUT LIBRARY</span>
+          <h2>Browse workout plans</h2>
         </div>
+      </div>
 
-        <div className="stack">
-          <div className="toolbar">
-            <input
-              type="search"
-              className="input"
-              placeholder="Search workouts..."
-              aria-label="Search workouts"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
+      <FilterPanel
+        ariaLabel="Workout plan filters"
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search workouts..."
+        searchAriaLabel="Search workouts"
+        selectValue={difficulty}
+        onSelectChange={setDifficulty}
+        selectOptions={DIFFICULTIES}
+        selectAriaLabel="Filter by difficulty"
+        onReset={resetFilters}
+        hasActiveFilters={hasActiveFilters}
+        chipsAriaLabel="Filter by category"
+        chips={categories.map((item) => ({
+          value: item,
+          label: item,
+          active: category === item,
+          onClick: () => setCategory(item),
+        }))}
+        resultsCount={filteredWorkouts.length}
+        totalCount={workouts.length}
+      />
 
-          <div className="row row-tight" aria-label="Filter by category">
-            {categories.map((item) => (
-              <button
-                key={item}
-                className={category === item ? 'chip active' : 'chip'}
-                aria-pressed={category === item}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
+      {plansError && (
+        <div className="dashboard-notice card-subtitle" role="alert">
+          Could not load workout plans: {plansError}
+        </div>
+      )}
+
+      {plansLoading ? (
+        <div className="empty-state card-subtitle" role="status">
+          Loading workout plans…
+        </div>
+      ) : (
+        !plansError && (
+          <div className="grid-2 workouts-grid">
+            {filteredWorkouts.map((workout) => (
+              <WorkoutCard
+                key={workout.id ?? workout.slug}
+                className="workout-card"
+                markClassName="workout-card-mark"
+                workout={workout}
+                onSelect={setSelectedWorkout}
+              />
             ))}
           </div>
+        )
+      )}
 
-          <div className="row row-tight" aria-label="Filter by difficulty">
-            {['All levels', 'Beginner', 'Intermediate', 'Advanced'].map((level) => (
-              <button
-                key={level}
-                className={difficulty === level ? 'chip active' : 'chip'}
-                aria-pressed={difficulty === level}
-                onClick={() => setDifficulty(level)}
-              >
-                {level}
-              </button>
-            ))}
-          </div>
+      {!plansLoading && !plansError && filteredWorkouts.length === 0 && (
+        <div className="empty-state">
+          <h3>{category === 'My Plans' ? 'No custom plans yet' : 'No workouts found'}</h3>
+          <p>
+            {category === 'My Plans'
+              ? 'Create your first custom workout plan to see it here.'
+              : 'Adjust your search or choose a different category.'}
+          </p>
+          {hasActiveFilters && (
+            <button type="button" className="btn btn-secondary" onClick={resetFilters}>
+              Reset filters
+            </button>
+          )}
         </div>
-
-        {plansError && (
-          <div className="dashboard-notice card-subtitle" role="alert">
-            Could not load workout plans: {plansError}
-          </div>
-        )}
-
-        {plansLoading ? (
-          <div className="empty-state card-subtitle" role="status">
-            Loading workout plans…
-          </div>
-        ) : (
-          !plansError && (
-            <div className="grid-2 card-subtitle">
-              {filteredWorkouts.map((workout) => (
-                <article className="card" key={workout.id}>
-                  <div className="row row-between">
-                    <span className="icon-box">▤</span>
-                    <span className="badge">{workout.category}</span>
-                  </div>
-
-                  <h3 className="stat-label">{workout.name}</h3>
-                  <p className="muted">{workout.subtitle}</p>
-
-                  <div className="row row-tight stat-label">
-                    <span className="muted">◷ {workout.durationMin} min</span>
-                    <span className="muted">▦ {workout.items.length} exercises</span>
-                  </div>
-
-                  <div className="row row-between">
-                    <span className="muted">{workout.difficulty}</span>
-                    <button className="btn-link" onClick={() => setSelectedWorkout(workout)}>
-                      Details ›
-                    </button>
-                  </div>
-
-                  <button className="btn btn-secondary btn-block stat-label" onClick={() => startWorkout(workout)}>
-                    ▷ Start workout
-                  </button>
-                </article>
-              ))}
-            </div>
-          )
-        )}
-
-        {!plansLoading && !plansError && filteredWorkouts.length === 0 && (
-          <div className="empty-state">
-            <h3>No workouts found</h3>
-            <p>Adjust your search or choose a different category.</p>
-          </div>
-        )}
-      </section>
+      )}
 
       {/* Plan details modal */}
       {selectedWorkout && (
@@ -283,13 +296,13 @@ const Workout = () => {
 
             <div className="row row-tight stat-label">
               <span className="badge">{selectedWorkout.durationMin} min</span>
-              <span className="badge">{selectedWorkout.items.length} exercises</span>
+              <span className="badge">{selectedWorkout.items?.length ?? 0} exercises</span>
               <span className="badge">{selectedWorkout.difficulty}</span>
             </div>
 
             <div>
-              {selectedWorkout.items.map((item, index) => (
-                <div className="list-row" key={item.exerciseId}>
+              {(selectedWorkout.items ?? []).map((item, index) => (
+                <div className="list-row" key={item.exerciseId ?? `${item.name}-${index}`}>
                   <span className="icon-box">{index + 1}</span>
                   <div className="grow">
                     <strong>{item.name}</strong>
@@ -328,23 +341,22 @@ const Workout = () => {
               {activeWorkout.name}
             </h2>
             <p className="muted">
-              Exercises completed: {completedExercises.length} of {activeWorkout.items.length}
+              Exercises completed: {completedExercises.length} of {activeItems.length}
             </p>
 
             <div className="progress stat-label">
-              <div
-                style={{
-                  width: `${(completedExercises.length / activeWorkout.items.length) * 100}%`,
-                }}
-              />
+              <div style={{ width: `${progressPercent}%` }} />
             </div>
 
             <div>
-              {activeWorkout.items.map((item, index) => {
+              {activeItems.map((item, index) => {
                 const completed = completedExercises.includes(index);
 
                 return (
-                  <label className={`workout-session-row ${completed ? 'completed' : ''}`} key={item.name}>
+                  <label
+                    className={`workout-session-row ${completed ? 'completed' : ''}`}
+                    key={item.exerciseId ?? `${item.name}-${index}`}
+                  >
                     <input type="checkbox" checked={completed} onChange={() => toggleExercise(index)} />
                     <span className="grow">
                       <strong>{item.name}</strong>

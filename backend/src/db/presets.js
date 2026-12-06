@@ -52,7 +52,7 @@ export const workoutPlanPresets = [
     slug: 'chest-triceps-hypertrophy',
     name: 'Chest & Triceps — Hypertrophy',
     subtitle: 'High-volume chest and triceps session',
-    category: 'Chest',
+    category: 'Push',
     difficulty: 'Intermediate',
     durationMin: 55,
     items: [
@@ -68,7 +68,7 @@ export const workoutPlanPresets = [
     slug: 'back-biceps-density',
     name: 'Back & Biceps — Density',
     subtitle: 'Controlled rows, pulldowns, and curls',
-    category: 'Back',
+    category: 'Pull',
     difficulty: 'Intermediate',
     durationMin: 60,
     items: [
@@ -99,7 +99,7 @@ export const workoutPlanPresets = [
     slug: 'glutes-posterior-chain',
     name: 'Glutes & Posterior Chain',
     subtitle: 'Glutes, hamstrings, and hip hinge work',
-    category: 'Glutes & Legs',
+    category: 'Legs',
     difficulty: 'Intermediate',
     durationMin: 55,
     items: [
@@ -131,7 +131,7 @@ export const workoutPlanPresets = [
     slug: 'shoulders-arms-pump',
     name: 'Shoulders & Arms — Pump',
     subtitle: 'Delts, biceps, and triceps isolation',
-    category: 'Shoulders & Arms',
+    category: 'Upper Body',
     difficulty: 'Intermediate',
     durationMin: 50,
     items: [
@@ -192,4 +192,4 @@ export const workoutPlanPresets = [
       { exerciseId: 50, sets: 3, reps: 12 },
     ],
   },
-]
+];

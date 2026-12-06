@@ -3,6 +3,7 @@ import ExerciseDetails from '../features/exercises/ExerciseDetails';
 import PageBanner from '../components/banner/PageBanner';
 import FilterPanel from '../components/filters/FilterPanel';
 import { ExercisesIcon } from '../components/icons/Icons';
+import WorkoutCard from '../components/cards/WorkoutCard';
 import '../styles/Exercises.css';
 
 const exerciseImages = import.meta.glob('../assets/exercises/*.jpg', {
@@ -150,25 +151,26 @@ const Exercises = () => {
         {filteredExercises.length > 0 ? (
           <div className="exercise-grid">
             {filteredExercises.map((exercise) => (
-              <article className="card exercise-card" key={exercise.id} onClick={() => setSelectedExercise(exercise)}>
-                <div className="exercise-card-top">
-                  <span className="exercise-mark">
-                    <img
-                      src={exerciseImages[`../assets/exercises/${exercise.image}`]}
-                      alt={`${exercise.name} exercise`}
-                    />
-                  </span>
-
-                  <span className="badge">{exercise.difficulty}</span>
-                </div>
-
-                <h2>{exercise.name}</h2>
-
-                <p className="exercise-meta">
-                  <span>{exercise.muscleGroup}</span>
-                  <span>{exercise.equipment}</span>
-                </p>
-              </article>
+              <WorkoutCard
+                key={exercise.id}
+                className="exercise-card"
+                markClassName="exercise-mark"
+                workout={exercise}
+                subtitle={null}
+                icon={
+                  <img
+                    src={exerciseImages[`../assets/exercises/${exercise.image}`]}
+                    alt={`${exercise.name} exercise`}
+                  />
+                }
+                meta={
+                  <>
+                    <span>{exercise.muscleGroup}</span>
+                    <span>{exercise.equipment}</span>
+                  </>
+                }
+                onSelect={setSelectedExercise}
+              />
             ))}
           </div>
         ) : (
