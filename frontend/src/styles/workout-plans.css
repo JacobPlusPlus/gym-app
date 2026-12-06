@@ -1,0 +1,46 @@
+.plan-builder {
+  display: grid;
+  gap: 16px;
+}
+
+.plan-builder > .row > label {
+  display: grid;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.plan-exercise-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px 100px auto;
+  align-items: end;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.plan-exercise-row label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.plan-exercise-row .btn {
+  min-width: 42px;
+  padding: 0 12px;
+}
+
+@media (max-width: 700px) {
+  .plan-exercise-row {
+    grid-template-columns: minmax(0, 1fr) 1fr 1fr;
+  }
+
+  .plan-exercise-row > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .plan-exercise-row > .row {
+    grid-column: 1 / -1;
+  }
+}

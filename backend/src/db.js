@@ -37,12 +37,11 @@ export async function initializePlansSchemaAndPresets() {
       ALTER TABLE plans ADD COLUMN IF NOT EXISTS difficulty VARCHAR(20);
       ALTER TABLE plans ADD COLUMN IF NOT EXISTS duration_min INTEGER;
 
-      UPDATE plans
-      SET slug = 'legacy-plan-' || id
-      WHERE slug IS NULL;
-
-      ALTER TABLE plans ALTER COLUMN slug SET NOT NULL;
-      CREATE UNIQUE INDEX IF NOT EXISTS plans_slug_unique_idx ON plans (slug);
+      ALTER TABLE plans ALTER COLUMN slug DROP NOT NULL;
+      DROP INDEX IF EXISTS plans_slug_unique_idx;
+      CREATE UNIQUE INDEX IF NOT EXISTS plans_preset_slug_unique_idx
+        ON plans (slug)
+        WHERE user_id IS NULL AND slug IS NOT NULL;
       CREATE INDEX IF NOT EXISTS plans_user_id_idx ON plans (user_id);
     `)
 
@@ -63,7 +62,7 @@ export async function initializePlansSchemaAndPresets() {
       const { rows } = await client.query(
         `INSERT INTO plans (user_id, name, slug, subtitle, category, difficulty, duration_min)
          VALUES (NULL, $1, $2, $3, $4, $5, $6)
-         ON CONFLICT (slug) DO UPDATE
+         ON CONFLICT (slug) WHERE user_id IS NULL AND slug IS NOT NULL DO UPDATE
          SET user_id = NULL,
              name = EXCLUDED.name,
              subtitle = EXCLUDED.subtitle,
