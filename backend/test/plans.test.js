@@ -116,7 +116,93 @@ describe('workout plans API', () => {
         })
 
         assert.equal(response.status, 401)
+
+        const deleteResponse = await fetch(`${baseUrl}/api/plans/1`, { method: 'DELETE' })
+        assert.equal(deleteResponse.status, 401)
         assert.equal(databaseAccessed, false)
+      },
+    )
+  })
+
+  it('deletes only a plan owned by the authenticated user', async () => {
+    let deleteValues
+
+    await withPlansApi(
+      {
+        query: authenticatedQuery(async (sql, values) => {
+          assert.match(sql, /DELETE FROM plans WHERE id = \$1 AND user_id = \$2 RETURNING id/)
+          deleteValues = values
+          return { rows: [{ id: 7 }] }
+        }),
+        connect: async () => {
+          throw new Error('DELETE must not open a transaction')
+        },
+      },
+      async (baseUrl) => {
+        const token = createSessionToken()
+        const response = await fetch(`${baseUrl}/api/plans/7`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        })
+
+        assert.equal(response.status, 204)
+        assert.equal(await response.text(), '')
+        assert.deepEqual(deleteValues, [7, 42])
+      },
+    )
+  })
+
+  it('returns the same not-found response for presets and plans not owned by the user', async () => {
+    await withPlansApi(
+      {
+        query: authenticatedQuery(async (sql, values) => {
+          assert.match(sql, /DELETE FROM plans WHERE id = \$1 AND user_id = \$2 RETURNING id/)
+          assert.equal(values[1], 42)
+          return { rows: [] }
+        }),
+        connect: async () => {
+          throw new Error('DELETE must not open a transaction')
+        },
+      },
+      async (baseUrl) => {
+        const token = createSessionToken()
+
+        for (const planId of [1, 999]) {
+          const response = await fetch(`${baseUrl}/api/plans/${planId}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          })
+
+          assert.equal(response.status, 404)
+          assert.deepEqual(await response.json(), { error: 'Workout plan not found' })
+        }
+      },
+    )
+  })
+
+  it('rejects invalid plan IDs without attempting deletion', async () => {
+    let deleteAttempted = false
+
+    await withPlansApi(
+      {
+        query: authenticatedQuery(async () => {
+          deleteAttempted = true
+          return { rows: [] }
+        }),
+        connect: async () => {
+          throw new Error('DELETE must not open a transaction')
+        },
+      },
+      async (baseUrl) => {
+        const token = createSessionToken()
+        for (const planId of ['not-a-number', '1e2', '0x1', '0']) {
+          const response = await fetch(`${baseUrl}/api/plans/${planId}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          assert.equal(response.status, 400)
+        }
+        assert.equal(deleteAttempted, false)
       },
     )
   })

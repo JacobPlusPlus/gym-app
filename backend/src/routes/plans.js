@@ -49,6 +49,28 @@ router.get('/', async (req, res) => {
   }
 })
 
+router.delete('/:id', async (req, res) => {
+  const planId = Number(req.params.id)
+  if (!/^\d+$/.test(req.params.id) || !Number.isInteger(planId) || planId < 1 || planId > 2147483647) {
+    return res.status(400).json({ error: 'Invalid plan id' })
+  }
+
+  try {
+    const { rows } = await pool.query(
+      'DELETE FROM plans WHERE id = $1 AND user_id = $2 RETURNING id',
+      [planId, req.user.id],
+    )
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Workout plan not found' })
+    }
+
+    res.status(204).end()
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Could not delete workout plan' })
+  }
+})
+
 router.post('/', async (req, res) => {
   const validation = validateWorkoutPlan(req.body)
   if (validation.error) {
