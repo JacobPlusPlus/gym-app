@@ -1,7 +1,7 @@
 const difficulties = new Set(['Beginner', 'Intermediate', 'Advanced'])
 
 function isPositiveInteger(value) {
-  return Number.isInteger(value) && value > 0
+  return Number.isInteger(value) && value > 0 && value <= 2147483647
 }
 
 export function validateWorkoutPlan(payload) {

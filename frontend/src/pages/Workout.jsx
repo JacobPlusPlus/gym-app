@@ -67,7 +67,7 @@ const Workout = () => {
   }, [apiFetch]);
 
   const categories = useMemo(
-    () => ['All workouts', ...new Set(workouts.map((workout) => workout.category))],
+    () => ['All workouts', ...new Set(workouts.map((workout) => workout.category || 'Uncategorized'))],
     [workouts],
   );
   const nextWorkout = workouts[0] ?? null;
@@ -89,7 +89,7 @@ const Workout = () => {
 
   const filteredWorkouts = useMemo(() => {
     return workouts.filter((workout) => {
-      const matchesCategory = category === 'All workouts' || workout.category === category;
+      const matchesCategory = category === 'All workouts' || (workout.category || 'Uncategorized') === category;
       const matchesDifficulty = difficulty === 'All levels' || workout.difficulty === difficulty;
       const searchableText = [
         workout.name,
@@ -236,10 +236,12 @@ const Workout = () => {
         ) : nextWorkout ? (
           <>
             <h2 className="stat-label">
-              {nextWorkout.name} — {nextWorkout.subtitle.toLowerCase()}
+              {nextWorkout.name}
+              {nextWorkout.subtitle ? ` — ${nextWorkout.subtitle.toLowerCase()}` : ''}
             </h2>
             <p className="muted">
-              {nextWorkout.items.length} exercises · about {nextWorkout.durationMin} min
+              {nextWorkout.items.length} exercises
+              {nextWorkout.durationMin ? ` · about ${nextWorkout.durationMin} min` : ''}
             </p>
 
             <div className="card-subtitle">
@@ -507,19 +509,23 @@ const Workout = () => {
               <article className="card" key={workout.id}>
                 <div className="row row-between">
                   <span className="icon-box">▤</span>
-                  <span className="badge">{workout.isPreset ? 'Preset' : 'Your plan'} · {workout.category}</span>
+                  <span className="badge">
+                    {workout.isPreset ? 'Preset' : 'Your plan'} · {workout.category || 'Uncategorized'}
+                  </span>
                 </div>
 
                 <h3 className="stat-label">{workout.name}</h3>
-                <p className="muted">{workout.subtitle}</p>
+                {workout.subtitle && <p className="muted">{workout.subtitle}</p>}
 
                 <div className="row row-tight stat-label">
-                  <span className="muted">◷ {workout.durationMin} min</span>
+                  <span className="muted">
+                    {workout.durationMin ? `◷ ${workout.durationMin} min` : 'Duration not set'}
+                  </span>
                   <span className="muted">▦ {workout.items.length} exercises</span>
                 </div>
 
                 <div className="row row-between">
-                  <span className="muted">{workout.difficulty}</span>
+                  <span className="muted">{workout.difficulty || 'Level not set'}</span>
                   <button className="btn-link" onClick={() => setSelectedWorkout(workout)}>
                     Details ›
                   </button>
@@ -559,12 +565,14 @@ const Workout = () => {
             <h2 id="workout-dialog-title" className="stat-label">
               {selectedWorkout.name} — workout plan
             </h2>
-            <p className="muted">{selectedWorkout.subtitle}</p>
+            {selectedWorkout.subtitle && <p className="muted">{selectedWorkout.subtitle}</p>}
 
             <div className="row row-tight stat-label">
-              <span className="badge">{selectedWorkout.durationMin} min</span>
+              <span className="badge">
+                {selectedWorkout.durationMin ? `${selectedWorkout.durationMin} min` : 'Duration not set'}
+              </span>
               <span className="badge">{selectedWorkout.items.length} exercises</span>
-              <span className="badge">{selectedWorkout.difficulty}</span>
+              <span className="badge">{selectedWorkout.difficulty || 'Level not set'}</span>
             </div>
 
             <div>

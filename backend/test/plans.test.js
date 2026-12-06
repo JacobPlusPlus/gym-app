@@ -94,6 +94,33 @@ describe('workout plan validation', () => {
 })
 
 describe('workout plans API', () => {
+  it('requires authentication before reading or creating plans', async () => {
+    let databaseAccessed = false
+
+    await withPlansApi(
+      {
+        query: async () => {
+          databaseAccessed = true
+          throw new Error('Unauthenticated requests must not query the database')
+        },
+        connect: async () => {
+          databaseAccessed = true
+          throw new Error('Unauthenticated requests must not open a transaction')
+        },
+      },
+      async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/api/plans`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(validPlan),
+        })
+
+        assert.equal(response.status, 401)
+        assert.equal(databaseAccessed, false)
+      },
+    )
+  })
+
   it('returns shared presets and only the authenticated user plans', async () => {
     const returnedPlans = [
       { id: 1, user_id: null, isPreset: true, items: [] },
