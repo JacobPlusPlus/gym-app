@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import PageBanner from '../components/banner/PageBanner';
+import ActionButton from '../components/button/ActionButton';
 import { DashboardBannerIcon } from '../components/icons/Icons';
 
 const formatDate = (date) =>
   new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(`${date}T00:00:00`));
 
 const Home = () => {
+  const navigate = useNavigate();
   const { user, apiFetch } = useAuth();
   const [report, setReport] = useState(null);
   const [error, setError] = useState(false);
@@ -40,8 +42,6 @@ const Home = () => {
         subtitle="Your progress starts with showing up. Keep building strength, one workout at a time."
         icon={<DashboardBannerIcon />}
         caption={<>YOUR HOME BASE</>}
-        actionLabel="▶ Start a workout"
-        actionTo="/workout"
         footerLeft="SMALL STEPS. STRONGER YOU."
         footerRight={todayLabel}
       />
@@ -51,9 +51,7 @@ const Home = () => {
           <span className="eyebrow">YOUR OVERVIEW</span>
           <h2>This is your momentum.</h2>
         </div>
-        <Link className="text-link" to="/reports">
-          View reports <span aria-hidden="true">↗</span>
-        </Link>
+        <ActionButton label="▶ Start a workout" onClick={() => navigate('/workout')} />
       </div>
 
       {error && (

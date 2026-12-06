@@ -3,6 +3,7 @@ import ExerciseDetails from '../features/exercises/ExerciseDetails';
 import PageBanner from '../components/banner/PageBanner';
 import FilterPanel from '../components/filters/FilterPanel';
 import { ExercisesIcon } from '../components/icons/Icons';
+import ActionButton from '../components/button/ActionButton';
 import WorkoutCard from '../components/cards/WorkoutCard';
 import '../styles/Exercises.css';
 
@@ -114,6 +115,8 @@ const Exercises = () => {
           <span className="eyebrow">EXERCISE CATALOG</span>
           <h2>Browse movements</h2>
         </div>
+
+        <ActionButton label="+ Create new exercise" onClick={() => {}} />
       </div>
 
       <FilterPanel
