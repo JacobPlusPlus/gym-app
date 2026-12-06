@@ -192,7 +192,9 @@ erDiagram
 - **Workout** - reads shared presets and the signed-in user's plans through `GET /api/plans`.
   Plan exercises are joined with `exercises` for their names and muscle groups. Users can create
   private plans; a null `user_id` identifies a shared preset, while a non-null `user_id` identifies
-  its owner. Preset slugs are unique only among shared presets; private plans have no slug.
+  its owner. Preset slugs are unique only among shared presets; private plans have no slug. Users
+  can permanently delete only their own plans; `plan_exercises` are removed by cascade, while linked
+  workouts are retained with `plan_id` set to `NULL`.
 - **Excersises** - reads `exercises`, filter by `muscle_group` / `equipment`
 - **Raport** - sums `workout_sets` (reps * weight_kg) per workout / per week
 - **Profile** - reads and updates `users`

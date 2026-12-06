@@ -28,6 +28,7 @@ Endpointy są dostępne pod prefiksem `/api`.
 | GET    | `/api/exercises`     | Pobiera listę ćwiczeń                     |
 | GET    | `/api/plans`         | Pobiera presety i plany zalogowanego użytkownika |
 | POST   | `/api/plans`         | Tworzy plan dla zalogowanego użytkownika       |
+| DELETE | `/api/plans/:id`     | Usuwa własny plan treningowy                   |
 | GET    | `/api/reports`       | Pobiera raporty zalogowanego użytkownika  |
 | POST   | `/api/feedback`      | Wysyła opinię jako issue w repozytorium GitHub |
 
@@ -197,6 +198,16 @@ Odpowiedź `201 Created` zawiera utworzony plan z `slug: null`, `isPreset: false
 Błędne dane lub nieistniejące ID ćwiczenia zwracają `400 Bad Request`; brak albo nieprawidłowy token
 zwraca `401 Unauthorized`.
 
+### DELETE `/api/plans/:id`
+
+Wymaga tokenu Bearer. Trwale usuwa plan wyłącznie wtedy, gdy należy on do zalogowanego użytkownika;
+nie można usunąć presetu ani planu innego użytkownika. Dla nieistniejącego planu, presetu i planu
+innego użytkownika zwraca ten sam `404 Not Found`. Nieprawidłowe ID zwraca `400 Bad Request`.
+Sukces zwraca `204 No Content`.
+
+Po usunięciu wpisy `plan_exercises` są usuwane automatycznie. Powiązane ukończone treningi pozostają
+w bazie, ale ich `plan_id` jest ustawiane na `NULL`, więc nie zachowują nazwy usuniętego planu.
+
 ## 5. Raporty treningowe
 
 ### GET `/api/reports`
@@ -330,7 +341,7 @@ const exercises = await response.json();
 
 - API udostępnia rejestrację, logowanie, wylogowanie i edycję podstawowych danych profilu.
 - Endpoint raportów odczytuje identyfikator z sesji i nie przyjmuje identyfikatora użytkownika od klienta.
-- Edycja/usuwanie planów oraz zapisywanie i edycja ukończonych treningów nie są jeszcze dostępne przez API.
+- Edycja planów oraz zapisywanie i edycja ukończonych treningów nie są jeszcze dostępne przez API.
 
 ---
 
@@ -358,6 +369,7 @@ All endpoints use the `/api` prefix.
 | GET    | `/api/exercises`     | Retrieves the exercise list                 |
 | GET    | `/api/plans`         | Retrieves presets and the authenticated user's plans |
 | POST   | `/api/plans`         | Creates a plan for the authenticated user      |
+| DELETE | `/api/plans/:id`     | Deletes the authenticated user's own plan      |
 | GET    | `/api/reports`       | Retrieves reports for the authenticated user |
 | POST   | `/api/feedback`      | Sends feedback as an issue in the GitHub repository |
 
@@ -526,6 +538,16 @@ The `201 Created` response contains the new plan with `slug: null`, `isPreset: f
 Invalid data or unknown exercise IDs return `400 Bad Request`; a missing or invalid token returns
 `401 Unauthorized`.
 
+### DELETE `/api/plans/:id`
+
+Requires a Bearer token. Permanently deletes a plan only when it belongs to the authenticated user;
+presets and plans owned by other users cannot be deleted. A missing plan, preset or another user's
+plan returns the same `404 Not Found` response. An invalid ID returns `400 Bad Request`.
+Success returns `204 No Content`.
+
+The plan's `plan_exercises` rows are deleted automatically. Any linked completed workouts remain in
+the database, but their `plan_id` is set to `NULL`, so they no longer retain the deleted plan's name.
+
 ## 5. Workout Reports
 
 ### GET `/api/reports`
@@ -659,4 +681,4 @@ const exercises = await response.json();
 
 - The API supports registration, sign-in, sign-out and editing basic profile details.
 - The reports endpoint reads the user ID from the session and does not accept a client-supplied user ID.
-- Editing/deleting plans and saving or editing completed workouts is not yet available through the API.
+- Editing plans and saving or editing completed workouts is not yet available through the API.

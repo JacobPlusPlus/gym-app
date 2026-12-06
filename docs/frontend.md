@@ -92,8 +92,9 @@ Nie wszystkie sekcje aplikacji korzystają obecnie z danych pobieranych z backen
 - **Dashboard, Workout i Reports** – pobierają statystyki z API dla zalogowanego konta.
 - **Workout** – pobiera wspólne presety i prywatne plany użytkownika z `/api/plans`; można je filtrować
   po kategorii i poziomie oraz wyszukiwać po nazwie planu, podtytule i ćwiczeniach. Zalogowany użytkownik
-  może utworzyć plan, wybrać ćwiczenia, ustawić ich kolejność, serie i powtórzenia. Edycja i usuwanie
-  planów oraz zapis ukończonych sesji nie są jeszcze dostępne.
+  może utworzyć plan, wybrać ćwiczenia, ustawić ich kolejność, serie i powtórzenia oraz trwale usunąć
+  własny plan po potwierdzeniu. Presetów i planów innych osób nie można usuwać. Edycja planów i zapis
+  ukończonych sesji nie są jeszcze dostępne.
 - **Profile** – wyświetla i aktualizuje dane zalogowanego użytkownika.
 - **Settings** – zapisuje preferencje osobno dla każdego konta.
 
@@ -232,7 +233,8 @@ Not all application sections currently use data retrieved from the backend.
 - **Dashboard, Workout and Reports** – retrieve statistics for the authenticated account.
 - **Workout** – retrieves shared presets and the user's private plans from `/api/plans`; plans can be filtered
   by category and difficulty and searched by plan name, subtitle and exercise. Signed-in users can create
-  plans by selecting exercises and setting their order, sets and reps. Plan editing/deletion and saving
+  plans by selecting exercises and setting their order, sets and reps, and permanently delete their own
+  plans after confirmation. Presets and other users' plans cannot be deleted. Plan editing and saving
   completed sessions are not available yet.
 - **Profile** – displays and updates the authenticated user's details.
 - **Settings** – stores preferences separately for each account.
