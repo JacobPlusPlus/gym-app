@@ -63,11 +63,7 @@ const Workout = () => {
     return workouts.filter((workout) => {
       const matchesCategory = category === 'All workouts' || workout.category === category;
       const matchesDifficulty = difficulty === 'All levels' || workout.difficulty === difficulty;
-      const searchableText = [
-        workout.name,
-        workout.subtitle,
-        ...workout.items.map((item) => item.name),
-      ]
+      const searchableText = [workout.name, workout.subtitle, ...workout.items.map((item) => item.name)]
         .join(' ')
         .toLowerCase();
       const matchesSearch = searchableText.includes(search.trim().toLowerCase());
@@ -129,7 +125,9 @@ const Workout = () => {
       <section className="card">
         <span className="eyebrow">Your next workout</span>
         {plansLoading ? (
-          <p className="muted" role="status">Loading workout plans…</p>
+          <p className="muted" role="status">
+            Loading workout plans…
+          </p>
         ) : plansError ? (
           <p className="muted">A suggested workout is unavailable until plans load.</p>
         ) : nextWorkout ? (
@@ -146,7 +144,9 @@ const Workout = () => {
                 <div className="list-row" key={item.exerciseId}>
                   <span className="icon-box">{index + 1}</span>
                   <strong className="grow">{item.name}</strong>
-                  <span className="muted">{item.sets} × {item.reps}</span>
+                  <span className="muted">
+                    {item.sets} × {item.reps}
+                  </span>
                 </div>
               ))}
             </div>
@@ -219,36 +219,38 @@ const Workout = () => {
           <div className="empty-state card-subtitle" role="status">
             Loading workout plans…
           </div>
-        ) : !plansError && (
-          <div className="grid-2 card-subtitle">
-            {filteredWorkouts.map((workout) => (
-              <article className="card" key={workout.id}>
-                <div className="row row-between">
-                  <span className="icon-box">▤</span>
-                  <span className="badge">{workout.category}</span>
-                </div>
+        ) : (
+          !plansError && (
+            <div className="grid-2 card-subtitle">
+              {filteredWorkouts.map((workout) => (
+                <article className="card" key={workout.id}>
+                  <div className="row row-between">
+                    <span className="icon-box">▤</span>
+                    <span className="badge">{workout.category}</span>
+                  </div>
 
-                <h3 className="stat-label">{workout.name}</h3>
-                <p className="muted">{workout.subtitle}</p>
+                  <h3 className="stat-label">{workout.name}</h3>
+                  <p className="muted">{workout.subtitle}</p>
 
-                <div className="row row-tight stat-label">
-                  <span className="muted">◷ {workout.durationMin} min</span>
-                  <span className="muted">▦ {workout.items.length} exercises</span>
-                </div>
+                  <div className="row row-tight stat-label">
+                    <span className="muted">◷ {workout.durationMin} min</span>
+                    <span className="muted">▦ {workout.items.length} exercises</span>
+                  </div>
 
-                <div className="row row-between">
-                  <span className="muted">{workout.difficulty}</span>
-                  <button className="btn-link" onClick={() => setSelectedWorkout(workout)}>
-                    Details ›
+                  <div className="row row-between">
+                    <span className="muted">{workout.difficulty}</span>
+                    <button className="btn-link" onClick={() => setSelectedWorkout(workout)}>
+                      Details ›
+                    </button>
+                  </div>
+
+                  <button className="btn btn-secondary btn-block stat-label" onClick={() => startWorkout(workout)}>
+                    ▷ Start workout
                   </button>
-                </div>
-
-                <button className="btn btn-secondary btn-block stat-label" onClick={() => startWorkout(workout)}>
-                  ▷ Start workout
-                </button>
-              </article>
-            ))}
-          </div>
+                </article>
+              ))}
+            </div>
+          )
         )}
 
         {!plansLoading && !plansError && filteredWorkouts.length === 0 && (
@@ -293,7 +295,9 @@ const Workout = () => {
                     <strong>{item.name}</strong>
                     <p className="muted">{item.muscleGroup}</p>
                   </div>
-                  <span className="muted">{item.sets} × {item.reps}</span>
+                  <span className="muted">
+                    {item.sets} × {item.reps}
+                  </span>
                 </div>
               ))}
             </div>
@@ -346,7 +350,9 @@ const Workout = () => {
                       <strong>{item.name}</strong>
                       <small className="muted block">{item.muscleGroup}</small>
                     </span>
-                    <span className="muted">{item.sets} × {item.reps}</span>
+                    <span className="muted">
+                      {item.sets} × {item.reps}
+                    </span>
                   </label>
                 );
               })}
