@@ -26,7 +26,8 @@ Endpointy są dostępne pod prefiksem `/api`.
 | PATCH  | `/api/auth/me`       | Aktualizuje profil zalogowanego użytkownika |
 | POST   | `/api/auth/logout`   | Kończy bieżącą sesję                      |
 | GET    | `/api/exercises`     | Pobiera listę ćwiczeń                     |
-| GET    | `/api/plans`         | Pobiera 12 wspólnych presetów                   |
+| GET    | `/api/plans`         | Pobiera presety i plany zalogowanego użytkownika |
+| POST   | `/api/plans`         | Tworzy plan dla zalogowanego użytkownika       |
 | GET    | `/api/reports`       | Pobiera raporty zalogowanego użytkownika  |
 | POST   | `/api/feedback`      | Wysyła opinię jako issue w repozytorium GitHub |
 
@@ -128,8 +129,8 @@ Każdy element zawiera:
 
 ### GET `/api/plans`
 
-Wymaga tokenu Bearer. Zwraca 12 wspólnych presetów, posortowanych według ID. API nie udostępnia jeszcze tworzenia
-własnych planów.
+Wymaga tokenu Bearer. Zwraca 12 wspólnych presetów i plany należące do zalogowanego użytkownika.
+Plany innych użytkowników nie są zwracane. Presety mają `isPreset: true`, plany prywatne `false`.
 
 Przykładowa odpowiedź `200 OK`:
 
@@ -160,11 +161,41 @@ Przykładowa odpowiedź `200 OK`:
 ]
 ```
 
-Każdy plan zawiera metadane planu oraz `items` w kolejności wykonywania ćwiczeń. `isPreset` ma wartość
-`true` dla każdego zwracanego planu. Każdy element `items`
-zawiera identyfikator i dane ćwiczenia oraz liczbę serii i powtórzeń.
+Każdy plan zawiera metadane oraz `items` w kolejności wykonywania ćwiczeń. Element ćwiczenia zawiera
+identyfikator i dane ćwiczenia oraz liczbę serii i powtórzeń.
 
 Brak lub nieprawidłowy token zwraca `401 Unauthorized`; błąd bazy danych zwraca `500 Internal Server Error`.
+
+### POST `/api/plans`
+
+Wymaga tokenu Bearer. Tworzy prywatny plan dla zalogowanego użytkownika. Właściciel jest ustalany
+z sesji, a nie z treści żądania. Plan oraz jego ćwiczenia są zapisywane w jednej transakcji.
+
+Przykładowe żądanie:
+
+```json
+{
+  "name": "My Upper Body",
+  "subtitle": "A personal workout",
+  "category": "Upper Body",
+  "difficulty": "Beginner",
+  "durationMin": 45,
+  "items": [
+    { "exerciseId": 3, "sets": 3, "reps": 10 },
+    { "exerciseId": 4, "sets": 2, "reps": 8 }
+  ]
+}
+```
+
+`name` jest wymagane (maks. 100 znaków), `subtitle` opcjonalne (maks. 120), `category` wymagane
+(maks. 40), `difficulty` musi mieć wartość `Beginner`, `Intermediate` lub `Advanced`, a `durationMin`
+musi być dodatnią liczbą całkowitą. `items` zawiera od 1 do 50 pozycji; każda wymaga istniejącego
+`exerciseId` i dodatnich całkowitych `sets` oraz `reps`. Kolejność elementów tablicy jest kolejnością
+ćwiczeń w planie.
+
+Odpowiedź `201 Created` zawiera utworzony plan z `slug: null`, `isPreset: false` oraz ćwiczeniami.
+Błędne dane lub nieistniejące ID ćwiczenia zwracają `400 Bad Request`; brak albo nieprawidłowy token
+zwraca `401 Unauthorized`.
 
 ## 5. Raporty treningowe
 
@@ -299,7 +330,7 @@ const exercises = await response.json();
 
 - API udostępnia rejestrację, logowanie, wylogowanie i edycję podstawowych danych profilu.
 - Endpoint raportów odczytuje identyfikator z sesji i nie przyjmuje identyfikatora użytkownika od klienta.
-- Tworzenie własnych planów oraz zapisywanie i edycja ukończonych treningów nie są jeszcze dostępne przez API.
+- Edycja/usuwanie planów oraz zapisywanie i edycja ukończonych treningów nie są jeszcze dostępne przez API.
 
 ---
 
@@ -325,7 +356,8 @@ All endpoints use the `/api` prefix.
 | PATCH  | `/api/auth/me`       | Updates the authenticated user's profile    |
 | POST   | `/api/auth/logout`   | Ends the current session                    |
 | GET    | `/api/exercises`     | Retrieves the exercise list                 |
-| GET    | `/api/plans`         | Retrieves the 12 shared presets                |
+| GET    | `/api/plans`         | Retrieves presets and the authenticated user's plans |
+| POST   | `/api/plans`         | Creates a plan for the authenticated user      |
 | GET    | `/api/reports`       | Retrieves reports for the authenticated user |
 | POST   | `/api/feedback`      | Sends feedback as an issue in the GitHub repository |
 
@@ -427,8 +459,8 @@ Each item contains:
 
 ### GET `/api/plans`
 
-Requires a Bearer token. Returns the 12 shared presets, ordered by ID. The API does not yet support
-creating personal plans.
+Requires a Bearer token. Returns the 12 shared presets and plans belonging to the authenticated user.
+Plans belonging to other users are not returned. Presets have `isPreset: true`; private plans have `false`.
 
 Example `200 OK` response:
 
@@ -459,11 +491,40 @@ Example `200 OK` response:
 ]
 ```
 
-Each plan contains its metadata and an `items` array ordered by exercise position. `isPreset` is
-`true` for every returned plan. Each item contains the exercise ID and
-details, plus the number of sets and reps.
+Each plan contains its metadata and an `items` array ordered by exercise position. Each item contains
+the exercise ID and details, plus the number of sets and reps.
 
 A missing or invalid token returns `401 Unauthorized`; a database error returns `500 Internal Server Error`.
+
+### POST `/api/plans`
+
+Requires a Bearer token. Creates a private plan owned by the authenticated user. Ownership is derived
+from the session, not the request body. The plan and its exercises are inserted in one transaction.
+
+Example request:
+
+```json
+{
+  "name": "My Upper Body",
+  "subtitle": "A personal workout",
+  "category": "Upper Body",
+  "difficulty": "Beginner",
+  "durationMin": 45,
+  "items": [
+    { "exerciseId": 3, "sets": 3, "reps": 10 },
+    { "exerciseId": 4, "sets": 2, "reps": 8 }
+  ]
+}
+```
+
+`name` is required (max 100 characters), `subtitle` is optional (max 120), `category` is required
+(max 40), `difficulty` must be `Beginner`, `Intermediate` or `Advanced`, and `durationMin` must be a
+positive integer. `items` contains 1–50 entries; each needs an existing `exerciseId` and positive
+integer `sets` and `reps`. The array order defines the exercise order in the plan.
+
+The `201 Created` response contains the new plan with `slug: null`, `isPreset: false` and its exercises.
+Invalid data or unknown exercise IDs return `400 Bad Request`; a missing or invalid token returns
+`401 Unauthorized`.
 
 ## 5. Workout Reports
 
@@ -598,4 +659,4 @@ const exercises = await response.json();
 
 - The API supports registration, sign-in, sign-out and editing basic profile details.
 - The reports endpoint reads the user ID from the session and does not accept a client-supplied user ID.
-- Creating personal plans and saving or editing completed workouts is not yet available through the API.
+- Editing/deleting plans and saving or editing completed workouts is not yet available through the API.
