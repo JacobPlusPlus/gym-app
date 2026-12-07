@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { ExerciseThumb } from './PlanItemsSection';
 
 const ALL_MUSCLES = 'All muscles';
 const getMuscleGroup = (exercise) => exercise.muscleGroup || exercise.muscle_group || 'General';
@@ -10,15 +11,20 @@ const ExercisePicker = ({
   addedIds,
   selected,
   onToggle,
+  onOpenDetails,
   search,
   onSearch,
   muscle,
   onMuscle,
 }) => {
-  const muscleGroups = useMemo(
-    () => [ALL_MUSCLES, ...new Set(exercises.map(getMuscleGroup).filter(Boolean))],
-    [exercises],
-  );
+  const muscleGroups = useMemo(() => {
+    const counts = new Map();
+    exercises.forEach((exercise) => {
+      const group = getMuscleGroup(exercise);
+      counts.set(group, (counts.get(group) || 0) + 1);
+    });
+    return [[ALL_MUSCLES, exercises.length], ...counts.entries()];
+  }, [exercises]);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -33,26 +39,40 @@ const ExercisePicker = ({
   return (
     <>
       <div className="pm-filters">
-        <input
-          className="pm-input pm-input-filter"
-          type="search"
-          value={search}
-          placeholder="Search exercises..."
-          aria-label="Search exercises"
-          onChange={(e) => onSearch(e.target.value)}
-        />
-        <select
-          className="pm-input pm-input-filter"
-          value={muscle}
-          aria-label="Filter by muscle group"
-          onChange={(e) => onMuscle(e.target.value)}
-        >
-          {muscleGroups.map((group) => (
-            <option key={group} value={group}>
+        <div className="pm-search">
+          <svg className="pm-search-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M13 13l4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          <input
+            className="pm-input pm-search-input"
+            type="search"
+            value={search}
+            placeholder="Search exercises..."
+            aria-label="Search exercises"
+            onChange={(e) => onSearch(e.target.value)}
+          />
+          {search && (
+            <button type="button" className="pm-search-clear" aria-label="Clear search" onClick={() => onSearch('')}>
+              ×
+            </button>
+          )}
+        </div>
+
+        <div className="pm-chips" role="group" aria-label="Filter by muscle group">
+          {muscleGroups.map(([group, count]) => (
+            <button
+              key={group}
+              type="button"
+              className={`pm-chip ${muscle === group ? 'is-active' : ''}`}
+              aria-pressed={muscle === group}
+              onClick={() => onMuscle(group)}
+            >
               {group}
-            </option>
+              <span className="pm-chip-count">{count}</span>
+            </button>
           ))}
-        </select>
+        </div>
       </div>
 
       <div className="pm-panel">
@@ -93,6 +113,7 @@ const ExercisePicker = ({
                   disabled={added}
                   onChange={() => onToggle(exercise.id)}
                 />
+                <ExerciseThumb exercise={exercise} onOpen={onOpenDetails} />
                 <span className="pm-row-info">
                   <strong>{exercise.name}</strong>
                   <small>
