@@ -1,0 +1,47 @@
+.workout-card {
+  min-height: 156px;
+  border-color: var(--accent-soft-border);
+  background: var(--surface-hover, var(--surface));
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.workout-card:hover,
+.workout-card:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-4px);
+}
+
+.workout-card-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.workout-card h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.workout-card-subtitle {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.workout-card .catalog-card-meta {
+  margin-top: auto;
+  padding-top: 8px;
+}

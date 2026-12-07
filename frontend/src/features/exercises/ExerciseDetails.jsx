@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../context/useAuth';
+import Modal from '../../components/modal/Modal';
 import ExerciseDescriptions from './ExerciseDescriptions';
 import { buildExerciseReportStats, formatNumber, formatShortDate } from './ExercisesStats';
 import SessionChart from './SessionChart';
@@ -29,37 +29,6 @@ const TABS = [
 
 const tabId = (id) => `exd-tab-${id}`;
 const panelId = (id) => `exd-panel-${id}`;
-
-/* Blokada scrolla, Escape i obsługa fokusu (focus na dialog po otwarciu, powrót na opener po zamknięciu). */
-const useModal = (active, onClose, dialogRef) => {
-  const closeRef = useRef(onClose);
-
-  useEffect(() => {
-    closeRef.current = onClose;
-  });
-
-  useEffect(() => {
-    if (!active) return undefined;
-
-    const opener = document.activeElement;
-    const { overflow, paddingRight } = document.body.style;
-    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
-
-    document.body.style.overflow = 'hidden';
-    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
-    dialogRef.current?.focus();
-
-    const onKey = (e) => e.key === 'Escape' && closeRef.current();
-    window.addEventListener('keydown', onKey);
-
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = overflow;
-      document.body.style.paddingRight = paddingRight;
-      opener?.focus?.();
-    };
-  }, [active, dialogRef]);
-};
 
 const BulletList = ({ items }) => (
   <ul className="exd-list">
@@ -208,36 +177,28 @@ const ReportsTab = ({ exerciseName, loading, error, stats }) => {
   );
 };
 
-const ExerciseDetails = ({ exercise, onClose }) => {
+const ExerciseDetailsContent = ({ exercise, onClose }) => {
   const { apiFetch } = useAuth();
   const [activeTab, setActiveTab] = useState('instructions');
   const [rawSets, setRawSets] = useState([]);
-  const [loadingReports, setLoadingReports] = useState(true);
+  const [loadingReports, setLoadingReports] = useState(false);
   const [reportsError, setReportsError] = useState('');
-  const dialogRef = useRef(null);
 
-  const exerciseId = exercise?.id;
-
-  useModal(Boolean(exerciseId), onClose, dialogRef);
-
-  useEffect(() => {
-    setActiveTab('instructions');
-    setRawSets([]);
-    setReportsError('');
-    setLoadingReports(true);
-  }, [exerciseId]);
+  const exerciseId = exercise.id;
 
   useEffect(() => {
     if (!exerciseId || activeTab !== 'reports') return undefined;
 
     const controller = new AbortController();
-    setLoadingReports(true);
-    setReportsError('');
 
     apiFetch(`/api/exercises/${exerciseId}/progress`, { signal: controller.signal })
-      .then((data) => setRawSets(Array.isArray(data) ? data : []))
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setRawSets(Array.isArray(data) ? data : []);
+        setReportsError('');
+      })
       .catch((err) => {
-        if (err.name === 'AbortError') return;
+        if (err.name === 'AbortError' || controller.signal.aborted) return;
         setRawSets([]);
         setReportsError(err.message);
       })
@@ -250,7 +211,13 @@ const ExerciseDetails = ({ exercise, onClose }) => {
 
   const reportStats = useMemo(() => buildExerciseReportStats(rawSets), [rawSets]);
 
-  if (!exercise) return null;
+  const handleTabChange = (tabIdValue) => {
+    setActiveTab(tabIdValue);
+    if (tabIdValue === 'reports') {
+      setLoadingReports(true);
+      setReportsError('');
+    }
+  };
 
   const muscleGroup = exercise.muscleGroup || exercise.muscle_group || 'General';
   const details = ExerciseDescriptions[exercise.name] || {};
@@ -273,84 +240,74 @@ const ExerciseDetails = ({ exercise, onClose }) => {
     mistakes: details.mistakes || [],
   };
 
-  return createPortal(
-    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <section
-        ref={dialogRef}
-        tabIndex={-1}
-        className="modal exd-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="exd-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <aside className="exd-side">
-          <div className="exd-thumb">
-            {image ? <img src={image} alt={exercise.name} /> : <span aria-hidden="true">💪</span>}
-          </div>
+  const sidebar = (
+    <>
+      <div className="exd-thumb">
+        {image ? <img src={image} alt={exercise.name} /> : <span aria-hidden="true">💪</span>}
+      </div>
 
-          <h2 id="exd-title" className="exd-title">
-            {exercise.name}
-          </h2>
+      <h2 id="exd-title" className="exd-title">
+        {exercise.name}
+      </h2>
 
-          <div className="exd-facts">
-            <div className="exd-fact-item">
-              <span>Equipment</span>
-              <strong>{exercise.equipment || 'N/A'}</strong>
-            </div>
-            <div className="exd-fact-item">
-              <span>Muscle group</span>
-              <strong>{muscleGroup}</strong>
-            </div>
-            <div className="exd-fact-item">
-              <span>Difficulty</span>
-              <strong>{exercise.difficulty || 'N/A'}</strong>
-            </div>
-          </div>
-        </aside>
-
-        <div className="exd-main">
-          <div className="exd-tabs">
-            <div className="exd-tablist" role="tablist" aria-label="Exercise details sections">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  id={tabId(tab.id)}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tab.id}
-                  aria-controls={panelId(tab.id)}
-                  tabIndex={activeTab === tab.id ? 0 : -1}
-                  className={`exd-tab ${activeTab === tab.id ? 'is-active' : ''}`}
-                  onClick={() => setActiveTab(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <button type="button" className="exd-close" onClick={onClose} aria-label="Close exercise details">
-              ×
-            </button>
-          </div>
-
-          <div className="exd-body">
-            {activeTab === 'instructions' ? (
-              <InstructionsTab {...content} />
-            ) : (
-              <ReportsTab
-                exerciseName={exercise.name}
-                loading={loadingReports}
-                error={reportsError}
-                stats={reportStats}
-              />
-            )}
-          </div>
+      <div className="exd-facts">
+        <div className="exd-fact-item">
+          <span>Equipment</span>
+          <strong>{exercise.equipment || 'N/A'}</strong>
         </div>
-      </section>
-    </div>,
-    document.body,
+        <div className="exd-fact-item">
+          <span>Muscle group</span>
+          <strong>{muscleGroup}</strong>
+        </div>
+        <div className="exd-fact-item">
+          <span>Difficulty</span>
+          <strong>{exercise.difficulty || 'N/A'}</strong>
+        </div>
+      </div>
+    </>
   );
+
+  const header = (
+    <div className="exd-tablist" role="tablist" aria-label="Exercise details sections">
+      {TABS.map((tab) => (
+        <button
+          key={tab.id}
+          id={tabId(tab.id)}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === tab.id}
+          aria-controls={panelId(tab.id)}
+          tabIndex={activeTab === tab.id ? 0 : -1}
+          className={`exd-tab ${activeTab === tab.id ? 'is-active' : ''}`}
+          onClick={() => handleTabChange(tab.id)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <Modal
+      onClose={onClose}
+      labelledBy="exd-title"
+      closeLabel="Close exercise details"
+      sidebar={sidebar}
+      header={header}
+    >
+      {activeTab === 'instructions' ? (
+        <InstructionsTab {...content} />
+      ) : (
+        <ReportsTab exerciseName={exercise.name} loading={loadingReports} error={reportsError} stats={reportStats} />
+      )}
+    </Modal>
+  );
+};
+
+const ExerciseDetails = ({ exercise, onClose }) => {
+  if (!exercise) return null;
+
+  return <ExerciseDetailsContent key={exercise.id ?? exercise.name} exercise={exercise} onClose={onClose} />;
 };
 
 export default ExerciseDetails;

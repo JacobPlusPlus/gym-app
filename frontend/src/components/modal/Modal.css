@@ -1,0 +1,161 @@
+.modal.mdl-modal {
+  position: relative;
+  width: min(820px, calc(100vw - 64px));
+  height: min(540px, calc(100vh - 64px));
+  padding: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  font-size: 14.5px;
+}
+
+.modal.mdl-modal:focus {
+  outline: none;
+}
+
+.mdl-side,
+.mdl-body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.mdl-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.mdl-body::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.mdl-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Lewa kolumna */
+.mdl-side {
+  flex: 0 0 225px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 18px;
+  overflow-y: auto;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+}
+
+/* Prawa kolumna */
+.mdl-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.mdl-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1em;
+  min-height: 48px;
+  padding: 0 1em 0 1.55em;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.mdl-header-slot {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.mdl-close {
+  align-self: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mdl-close:hover {
+  background: var(--hover-bg);
+  color: var(--text);
+}
+
+.mdl-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.2em 1.55em 1.4em;
+}
+
+.mdl-footer {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6em;
+  padding: 0.8em 1.55em;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+@media (max-width: 900px) {
+  .modal.mdl-modal {
+    width: calc(100vw - 36px);
+    height: calc(100vh - 36px);
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 14px;
+  }
+
+  .mdl-side {
+    flex: 0 0 auto;
+    max-height: 36%;
+    overflow-y: auto;
+    padding: 14px 16px;
+    gap: 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mdl-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .mdl-header {
+    padding: 0 0.8rem 0 1.1rem;
+  }
+
+  .mdl-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1.1rem;
+  }
+
+  .mdl-footer {
+    padding: 0.8rem 1.1rem;
+  }
+}

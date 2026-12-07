@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/useAuth';
 import PageBanner from '../components/banner/PageBanner';
+import ActionButton from '../components/button/ActionButton';
 import { ProfileIcon } from '../components/icons/Icons';
 
 const Profile = () => {
@@ -35,6 +36,19 @@ const Profile = () => {
 
   const handleChange = (event) => {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
+
+  const handleToggleEdit = () => {
+    if (!editing) {
+      setForm({
+        username: user.username,
+        email: user.email,
+        weightKg: user.weightKg ?? '',
+        heightCm: user.heightCm ?? '',
+      });
+    }
+    setEditing((current) => !current);
+    setError('');
   };
 
   const handleSubmit = async (event) => {
@@ -84,22 +98,22 @@ const Profile = () => {
         subtitle="Manage your account details and see your training progress."
         icon={<ProfileIcon />}
         caption={<>OWN YOUR JOURNEY</>}
-        actionLabel={editing ? 'Cancel' : 'Edit profile'}
-        onAction={() => {
-          if (!editing) {
-            setForm({
-              username: user.username,
-              email: user.email,
-              weightKg: user.weightKg ?? '',
-              heightCm: user.heightCm ?? '',
-            });
-          }
-          setEditing((current) => !current);
-          setError('');
-        }}
         footerLeft="ACCOUNT OVERVIEW"
         footerRight="ACTIVE ACCOUNT"
       />
+
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">ACCOUNT OVERVIEW</span>
+          <h2>Profile &amp; stats</h2>
+        </div>
+
+        <ActionButton
+          label={editing ? 'Cancel' : 'Edit profile'}
+          variant={editing ? 'secondary' : 'primary'}
+          onClick={handleToggleEdit}
+        />
+      </div>
 
       <section className="card row row-between">
         <div className="row">

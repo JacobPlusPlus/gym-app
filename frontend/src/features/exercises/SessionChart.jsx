@@ -34,7 +34,7 @@ const buildScale = (maxValue, targetTicks = 4) => {
 const formatTick = (value) => (value >= 1000 ? `${+(value / 1000).toFixed(1)}k` : String(+value.toFixed(1)));
 
 const SessionChart = ({ points, metric }) => {
-  const [selectedId, setSelectedId] = useState(null);
+  const [selection, setSelection] = useState(null); // { metric, id } | null
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -42,12 +42,9 @@ const SessionChart = ({ points, metric }) => {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  useEffect(() => {
-    setSelectedId(null);
-  }, [metric]);
-
   if (!points.length) return null;
 
+  const selectedId = selection && selection.metric === metric ? selection.id : null;
   const { title, bestLabel, pick } = METRICS[metric];
   const maxMetricValue = Math.max(0, ...points.map(pick));
 
@@ -101,7 +98,7 @@ const SessionChart = ({ points, metric }) => {
                   }`}
                   aria-pressed={isSelected}
                   aria-label={`${formatShortDate(pt.date)}, ${formatNumber(value)} kg${isBest ? `, ${bestLabel}` : ''}`}
-                  onClick={() => setSelectedId(isSelected ? null : pt.workoutId)}
+                  onClick={() => setSelection(isSelected ? null : { metric, id: pt.workoutId })}
                 >
                   <span className="exd-bar-track">
                     <span className="exd-bar-fill" style={{ height: `${barPct}%` }} />

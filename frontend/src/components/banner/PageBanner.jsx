@@ -1,54 +1,8 @@
-import { Link } from 'react-router-dom';
 import './PageBanner.css';
 
-const isExternal = (to) => /^(https?:\/\/|\/\/|mailto:|tel:)/i.test(to);
-
-const PageBanner = ({
-  kicker,
-  title,
-  highlight,
-  subtitle,
-  icon,
-  caption,
-  actionLabel,
-  actionTo,
-  onAction,
-  footerLeft,
-  footerRight,
-}) => {
+const PageBanner = ({ kicker, title, highlight, subtitle, icon, caption, footerLeft, footerRight }) => {
   const showSide = Boolean(icon || caption);
   const showFooter = Boolean(footerLeft || footerRight);
-  const actionClassName = 'btn btn-primary page-banner-action';
-
-  const renderAction = () => {
-    if (!actionLabel) return null;
-
-    if (actionTo) {
-      if (isExternal(actionTo)) {
-        return (
-          <a className={actionClassName} href={actionTo}>
-            {actionLabel}
-          </a>
-        );
-      }
-
-      return (
-        <Link className={actionClassName} to={actionTo}>
-          {actionLabel}
-        </Link>
-      );
-    }
-
-    if (onAction) {
-      return (
-        <button type="button" className={actionClassName} onClick={onAction}>
-          {actionLabel}
-        </button>
-      );
-    }
-
-    return null;
-  };
 
   return (
     <header className="page-banner">
@@ -72,8 +26,6 @@ const PageBanner = ({
           </h1>
 
           {subtitle && <p className="page-banner-subtitle">{subtitle}</p>}
-
-          {renderAction()}
         </div>
 
         {showSide && (
