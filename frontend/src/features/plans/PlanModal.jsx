@@ -41,7 +41,7 @@ const toItems = (plan) =>
   }));
 
 /*
-  mode: 'view' | 'create'
+  mode: 'view' | 'create' | 'edit'
   plan: { id, name, subtitle, category, difficulty, durationMin,
           items: [{ exerciseId, name, muscleGroup, sets, reps }] }
 */
@@ -50,6 +50,7 @@ const PlanModalContent = ({
   plan = null,
   onClose,
   onSubmit,
+  onEdit,
   onDelete,
   onStart,
   isSaving = false,
@@ -135,7 +136,8 @@ const PlanModalContent = ({
   const hasErrors = Boolean(errors.name || errors.duration || errors.category || errors.items || errors.targets);
 
   const isView = mode === 'view';
-  const title = isView ? form.name || 'Workout plan' : 'New plan';
+  const isEditing = mode === 'edit';
+  const title = isView ? form.name || 'Workout plan' : isEditing ? 'Edit plan' : 'New plan';
   const itemsLabel = `${items.length} ${items.length === 1 ? 'exercise' : 'exercises'}`;
 
   const setField = (field) => (event) => setForm((previous) => ({ ...previous, [field]: event.target.value }));
@@ -251,14 +253,19 @@ const PlanModalContent = ({
   ) : isView ? (
     <>
       {plan && !plan.isPreset && (
-        <button
-          type="button"
-          className="btn btn-secondary pm-delete"
-          disabled={deletingPlanId === plan.id}
-          onClick={() => onDelete?.(plan)}
-        >
-          {deletingPlanId === plan.id ? 'Deleting…' : 'Delete plan'}
-        </button>
+        <>
+          <button type="button" className="btn btn-secondary" onClick={() => onEdit?.(plan)}>
+            Edit plan
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary pm-delete"
+            disabled={deletingPlanId === plan.id}
+            onClick={() => onDelete?.(plan)}
+          >
+            {deletingPlanId === plan.id ? 'Deleting…' : 'Delete plan'}
+          </button>
+        </>
       )}
       <button type="button" className="btn btn-primary" onClick={() => onStart?.(plan)}>
         ▷ Start workout
@@ -270,7 +277,7 @@ const PlanModalContent = ({
         Cancel
       </button>
       <button type="button" className="btn btn-primary" disabled={isSaving} onClick={handleSave}>
-        {isSaving ? 'Creating…' : 'Create plan'}
+        {isSaving ? 'Saving…' : isEditing ? 'Save changes' : 'Create plan'}
       </button>
     </>
   );

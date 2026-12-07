@@ -136,19 +136,34 @@ const Workout = () => {
     setPlanModal({ open: true, mode: 'view', plan });
   };
 
+  const openPlanEdit = (plan) => {
+    if (plan.isPreset) return;
+    setPlanActionError('');
+    ensureExercisesLoaded();
+    setPlanModal({ open: true, mode: 'edit', plan });
+  };
+
   const closePlanModal = () => setPlanModal((previous) => ({ ...previous, open: false }));
 
   const handlePlanSubmit = async (data) => {
     setPlanActionError('');
     setPlanSaving(true);
     try {
-      const createdPlan = await apiFetch('/api/plans', {
-        method: 'POST',
+      const isEditing = planModal.mode === 'edit' && planModal.plan?.id;
+      const savedPlan = await apiFetch(isEditing ? `/api/plans/${planModal.plan.id}` : '/api/plans', {
+        method: isEditing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      setWorkouts((previous) => [createdPlan, ...previous]);
-      setPlanModal({ open: false, mode: 'create', plan: null });
+      if (isEditing) {
+        setWorkouts((previous) =>
+          previous.map((workout) => (workout.id === savedPlan.id ? savedPlan : workout)),
+        );
+        setPlanModal({ open: true, mode: 'view', plan: savedPlan });
+      } else {
+        setWorkouts((previous) => [savedPlan, ...previous]);
+        setPlanModal({ open: false, mode: 'create', plan: null });
+      }
     } catch (error) {
       setPlanActionError(error.message);
     } finally {
@@ -293,6 +308,7 @@ const Workout = () => {
         plan={planModal.plan}
         onClose={closePlanModal}
         onSubmit={handlePlanSubmit}
+        onEdit={openPlanEdit}
         onDelete={handlePlanDelete}
         onStart={startWorkout}
         isSaving={planSaving}

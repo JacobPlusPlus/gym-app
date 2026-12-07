@@ -199,6 +199,17 @@ Odpowiedź `201 Created` zawiera utworzony plan z `slug: null`, `isPreset: false
 Błędne dane lub nieistniejące ID ćwiczenia zwracają `400 Bad Request`; brak albo nieprawidłowy token
 zwraca `401 Unauthorized`.
 
+### PUT `/api/plans/:id`
+
+Wymaga tokenu Bearer. Aktualizuje prywatny plan należący do zalogowanego użytkownika. Właściciel nie
+jest przyjmowany z body, a `user_id` i `slug` planu pozostają niezmienione. Preset, cudzy plan
+i nieistniejący plan zwracają jednakowe `404 Not Found`; nieprawidłowe ID lub dane oraz nieistniejące
+ID ćwiczeń zwracają `400 Bad Request`. Brak albo nieprawidłowy token zwraca `401 Unauthorized`.
+
+Żądanie ma ten sam format co `POST /api/plans`. Metadane planu i jego ćwiczenia są aktualizowane
+w jednej transakcji; `sets` i wspólne całkowite `reps` muszą być dodatnie. Sukces zwraca `200 OK`
+z pełnym planem w takim samym formacie jak `GET /api/plans`. Błąd serwera zwraca `500`.
+
 ### DELETE `/api/plans/:id`
 
 Wymaga tokenu Bearer. Trwale usuwa plan wyłącznie wtedy, gdy należy on do zalogowanego użytkownika.
@@ -341,7 +352,8 @@ const exercises = await response.json();
 
 - API udostępnia rejestrację, logowanie, wylogowanie i edycję podstawowych danych profilu.
 - Endpoint raportów odczytuje identyfikator z sesji i nie przyjmuje identyfikatora użytkownika od klienta.
-- Edycja planów oraz zapisywanie i edycja ukończonych treningów nie są jeszcze dostępne przez API.
+- Właściciel może edytować prywatne plany przez `PUT /api/plans/:id`; zapisywanie i edycja
+  ukończonych treningów nie są jeszcze dostępne przez API.
 
 ---
 
@@ -539,6 +551,17 @@ The `201 Created` response contains the new plan with `slug: null`, `isPreset: f
 Invalid data or unknown exercise IDs return `400 Bad Request`; a missing or invalid token returns
 `401 Unauthorized`.
 
+### PUT `/api/plans/:id`
+
+Requires a Bearer token. Updates a private plan owned by the authenticated user. Ownership is never
+accepted from the request body, and the plan's `user_id` and `slug` remain unchanged. A preset,
+another user's plan and a missing plan return the same `404 Not Found`; an invalid ID, invalid data
+or unknown exercise IDs return `400 Bad Request`. A missing or invalid token returns `401 Unauthorized`.
+
+The request uses the same format as `POST /api/plans`. Plan metadata and exercises are updated in one
+transaction; `sets` and the shared integer `reps` target must be positive. Success returns `200 OK`
+with the complete plan in the same format as `GET /api/plans`. A server error returns `500`.
+
 ### DELETE `/api/plans/:id`
 
 Requires a Bearer token. Permanently deletes a plan only when it belongs to the authenticated user.
@@ -681,4 +704,5 @@ const exercises = await response.json();
 
 - The API supports registration, sign-in, sign-out and editing basic profile details.
 - The reports endpoint reads the user ID from the session and does not accept a client-supplied user ID.
-- Editing plans and saving or editing completed workouts is not yet available through the API.
+- Plan owners can edit private plans with `PUT /api/plans/:id`; saving or editing completed workouts
+  is not yet available through the API.

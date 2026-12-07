@@ -101,7 +101,7 @@ describe('workout plan validation', () => {
 })
 
 describe('workout plans API', () => {
-  it('requires authentication before reading, creating, or deleting plans', async () => {
+  it('requires authentication before reading, creating, updating, or deleting plans', async () => {
     let databaseAccessed = false
 
     await withPlansApi(
@@ -118,6 +118,7 @@ describe('workout plans API', () => {
       async (baseUrl) => {
         assert.equal((await fetch(`${baseUrl}/api/plans`)).status, 401)
         assert.equal((await fetch(`${baseUrl}/api/plans`, { method: 'POST' })).status, 401)
+        assert.equal((await fetch(`${baseUrl}/api/plans/1`, { method: 'PUT' })).status, 401)
         assert.equal((await fetch(`${baseUrl}/api/plans/1`, { method: 'DELETE' })).status, 401)
         assert.equal(databaseAccessed, false)
       },
@@ -221,6 +222,236 @@ describe('workout plans API', () => {
         assert.match(statements[0], /^BEGIN$/)
         assert.match(statements.at(-1), /^COMMIT$/)
         assert.ok(statements.some((sql) => sql.includes('INSERT INTO plan_exercises')))
+      },
+    )
+  })
+
+  it('updates an owned plan and its exercises in one transaction', async () => {
+    const statements = []
+    let updatedPlanValues
+    let insertedExerciseValues
+
+    await withPlansApi(
+      {
+        query: authenticatedQuery(async () => ({ rows: [] })),
+        connect: async () => ({
+          query: async (sql, values) => {
+            statements.push(sql)
+            if (sql.includes('SELECT id FROM plans')) {
+              assert.match(sql, /id = \$1 AND user_id = \$2 FOR UPDATE/)
+              assert.deepEqual(values, [7, 42])
+              return { rows: [{ id: 7 }] }
+            }
+            if (sql.includes('FROM exercises')) {
+              return {
+                rows: validPlan.items.map((item) => ({
+                  id: item.exerciseId,
+                  name: `Exercise ${item.exerciseId}`,
+                  equipment: 'Bodyweight',
+                  muscleGroup: 'Core',
+                  image: null,
+                  difficulty: 'Beginner',
+                })),
+              }
+            }
+            if (sql.includes('UPDATE plans')) {
+              updatedPlanValues = values
+              return { rows: [] }
+            }
+            if (sql.includes('INSERT INTO plan_exercises')) {
+              insertedExerciseValues = values
+            }
+            return { rows: [] }
+          },
+          release() {},
+        }),
+      },
+      async (baseUrl) => {
+        const token = createSessionToken()
+        const updatedPlan = { ...validPlan, name: 'Updated Upper Body', userId: 999 }
+        const response = await fetch(`${baseUrl}/api/plans/7`, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updatedPlan),
+        })
+        const result = await response.json()
+
+        assert.equal(response.status, 200)
+        assert.equal(result.id, 7)
+        assert.equal(result.name, 'Updated Upper Body')
+        assert.equal(result.slug, null)
+        assert.equal(result.isPreset, false)
+        assert.equal(result.items.length, 2)
+        assert.deepEqual(updatedPlanValues, [
+          'Updated Upper Body',
+          validPlan.subtitle,
+          validPlan.category,
+          validPlan.difficulty,
+          validPlan.durationMin,
+          7,
+          42,
+        ])
+        assert.deepEqual(insertedExerciseValues, [7, 3, 3, 10, 1, 7, 4, 2, 8, 2])
+        assert.match(statements[0], /^BEGIN$/)
+        assert.match(statements.at(-1), /^COMMIT$/)
+      },
+    )
+  })
+
+  it('returns the same not-found response when updating a preset or another user plan', async () => {
+    const statements = []
+
+    await withPlansApi(
+      {
+        query: authenticatedQuery(async () => ({ rows: [] })),
+        connect: async () => ({
+          query: async (sql) => {
+            statements.push(sql)
+            return { rows: [] }
+          },
+          release() {},
+        }),
+      },
+      async (baseUrl) => {
+        const token = createSessionToken()
+        const responses = []
+
+        for (const planId of [1, 999]) {
+          const response = await fetch(`${baseUrl}/api/plans/${planId}`, {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(validPlan),
+          })
+          responses.push({ status: response.status, body: await response.json() })
+        }
+
+        assert.deepEqual(responses, [
+          { status: 404, body: { error: 'Workout plan not found' } },
+          { status: 404, body: { error: 'Workout plan not found' } },
+        ])
+        assert.equal(statements.filter((sql) => sql === 'ROLLBACK').length, 2)
+        assert.ok(!statements.some((sql) => sql.includes('FROM exercises')))
+      },
+    )
+  })
+
+  it('rejects invalid update data before opening a database transaction', async () => {
+    let transactionOpened = false
+
+    await withPlansApi(
+      {
+        query: authenticatedQuery(async () => ({ rows: [] })),
+        connect: async () => {
+          transactionOpened = true
+          throw new Error('Invalid plan data must be rejected before connecting')
+        },
+      },
+      async (baseUrl) => {
+        const token = createSessionToken()
+        const response = await fetch(`${baseUrl}/api/plans/7`, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            ...validPlan,
+            items: [{ exerciseId: 3, sets: 3, reps: '8-10' }],
+          }),
+        })
+
+        assert.equal(response.status, 400)
+        assert.equal(transactionOpened, false)
+      },
+    )
+  })
+
+  it('rejects unknown exercises without modifying the plan', async () => {
+    const statements = []
+
+    await withPlansApi(
+      {
+        query: authenticatedQuery(async () => ({ rows: [] })),
+        connect: async () => ({
+          query: async (sql) => {
+            statements.push(sql)
+            if (sql.includes('SELECT id FROM plans')) return { rows: [{ id: 7 }] }
+            if (sql.includes('FROM exercises')) return { rows: [{ id: 3 }] }
+            return { rows: [] }
+          },
+          release() {},
+        }),
+      },
+      async (baseUrl) => {
+        const token = createSessionToken()
+        const response = await fetch(`${baseUrl}/api/plans/7`, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(validPlan),
+        })
+
+        assert.equal(response.status, 400)
+        assert.match((await response.json()).error, /Unknown exercise IDs: 4/)
+        assert.match(statements[0], /^BEGIN$/)
+        assert.match(statements.at(-1), /^ROLLBACK$/)
+        assert.ok(!statements.some((sql) => sql.includes('UPDATE plans')))
+      },
+    )
+  })
+
+  it('rolls back a plan update when replacing exercises fails', async () => {
+    const statements = []
+
+    await withPlansApi(
+      {
+        query: authenticatedQuery(async () => ({ rows: [] })),
+        connect: async () => ({
+          query: async (sql) => {
+            statements.push(sql)
+            if (sql.includes('SELECT id FROM plans')) return { rows: [{ id: 7 }] }
+            if (sql.includes('FROM exercises')) {
+              return {
+                rows: validPlan.items.map((item) => ({
+                  id: item.exerciseId,
+                  name: `Exercise ${item.exerciseId}`,
+                  equipment: 'Bodyweight',
+                  muscleGroup: 'Core',
+                  image: null,
+                  difficulty: 'Beginner',
+                })),
+              }
+            }
+            if (sql.includes('INSERT INTO plan_exercises')) throw new Error('Insert failed')
+            return { rows: [] }
+          },
+          release() {},
+        }),
+      },
+      async (baseUrl) => {
+        const token = createSessionToken()
+        const response = await fetch(`${baseUrl}/api/plans/7`, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(validPlan),
+        })
+
+        assert.equal(response.status, 500)
+        assert.match(statements[0], /^BEGIN$/)
+        assert.ok(statements.some((sql) => sql.includes('UPDATE plans')))
+        assert.match(statements.at(-2), /^INSERT INTO plan_exercises/)
+        assert.match(statements.at(-1), /^ROLLBACK$/)
       },
     )
   })
@@ -411,6 +642,15 @@ describe('workout plans API', () => {
             headers: { Authorization: `Bearer ${token}` },
           })
           assert.equal(response.status, 400)
+          const updateResponse = await fetch(`${baseUrl}/api/plans/${planId}`, {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(validPlan),
+          })
+          assert.equal(updateResponse.status, 400)
         }
         assert.equal(deleteAttempted, false)
       },

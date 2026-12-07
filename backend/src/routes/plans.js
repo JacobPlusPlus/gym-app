@@ -6,6 +6,13 @@ import { validateWorkoutPlan } from '../plans/validation.js'
 const router = Router()
 router.use(requireAuth)
 
+function parsePlanId(value) {
+  if (!/^\d+$/.test(value)) return null
+
+  const planId = Number(value)
+  return Number.isInteger(planId) && planId > 0 && planId <= 2147483647 ? planId : null
+}
+
 router.get('/', async (req, res) => {
   try {
     const { rows } = await pool.query(
@@ -143,9 +150,123 @@ router.post('/', async (req, res) => {
   }
 })
 
+router.put('/:id', async (req, res) => {
+  const planId = parsePlanId(req.params.id)
+  if (planId === null) {
+    return res.status(400).json({ error: 'Invalid plan id' })
+  }
+
+  const validation = validateWorkoutPlan(req.body)
+  if (validation.error) {
+    return res.status(400).json({ error: validation.error })
+  }
+
+  const plan = validation.value
+  const exerciseIds = [...new Set(plan.items.map((item) => item.exerciseId))]
+  let client
+
+  try {
+    client = await pool.connect()
+    await client.query('BEGIN')
+
+    const { rows: ownedPlans } = await client.query(
+      'SELECT id FROM plans WHERE id = $1 AND user_id = $2 FOR UPDATE',
+      [planId, req.user.id],
+    )
+    if (ownedPlans.length === 0) {
+      await client.query('ROLLBACK')
+      return res.status(404).json({ error: 'Workout plan not found' })
+    }
+
+    const { rows: exercises } = await client.query(
+      `SELECT id,
+              name,
+              equipment,
+              muscle_group AS "muscleGroup",
+              image,
+              difficulty
+       FROM exercises
+       WHERE id = ANY($1::int[])`,
+      [exerciseIds],
+    )
+    const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]))
+    const missingIds = exerciseIds.filter((id) => !exerciseById.has(id))
+    if (missingIds.length > 0) {
+      await client.query('ROLLBACK')
+      return res.status(400).json({ error: `Unknown exercise IDs: ${missingIds.join(', ')}` })
+    }
+
+    await client.query(
+      `UPDATE plans
+       SET name = $1,
+           subtitle = $2,
+           category = $3,
+           difficulty = $4,
+           duration_min = $5
+       WHERE id = $6 AND user_id = $7`,
+      [
+        plan.name,
+        plan.subtitle || null,
+        plan.category,
+        plan.difficulty,
+        plan.durationMin,
+        planId,
+        req.user.id,
+      ],
+    )
+    await client.query('DELETE FROM plan_exercises WHERE plan_id = $1', [planId])
+
+    const values = plan.items.flatMap((item, index) => [
+      planId,
+      item.exerciseId,
+      item.sets,
+      item.reps,
+      index + 1,
+    ])
+    const placeholders = plan.items.map((_, index) => {
+      const firstParameter = index * 5 + 1
+      return `($${firstParameter}, $${firstParameter + 1}, $${firstParameter + 2}, $${firstParameter + 3}, $${firstParameter + 4})`
+    })
+
+    await client.query(
+      `INSERT INTO plan_exercises (plan_id, exercise_id, sets, reps, position)
+       VALUES ${placeholders.join(', ')}`,
+      values,
+    )
+    await client.query('COMMIT')
+
+    res.status(200).json({
+      id: planId,
+      name: plan.name,
+      slug: null,
+      subtitle: plan.subtitle || null,
+      category: plan.category,
+      difficulty: plan.difficulty,
+      durationMin: plan.durationMin,
+      isPreset: false,
+      items: plan.items.map((item) => ({
+        ...exerciseById.get(item.exerciseId),
+        ...item,
+      })),
+    })
+  } catch (error) {
+    if (client) {
+      try {
+        await client.query('ROLLBACK')
+      } catch (rollbackError) {
+        console.error('Could not roll back workout plan update:', rollbackError)
+      }
+    }
+    console.error(error)
+    res.status(500).json({ error: 'Could not update workout plan' })
+  } finally {
+    client?.release()
+  }
+})
+
 router.delete('/:id', async (req, res) => {
-  const planId = Number(req.params.id)
-  if (!/^\d+$/.test(req.params.id) || !Number.isInteger(planId) || planId < 1 || planId > 2147483647) {
+  const planId = parsePlanId(req.params.id)
+  if (planId === null) {
     return res.status(400).json({ error: 'Invalid plan id' })
   }
 
