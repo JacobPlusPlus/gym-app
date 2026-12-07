@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import Modal from '../../components/modal/Modal';
+import ExerciseDetails from '../exercises/ExerciseDetails';
 import ExercisePicker, { ALL_MUSCLES, getMuscleGroup } from './ExercisePicker';
 import PlanFormFields, { LEVELS } from './PlanFormFields';
-import { PlanItemsEditor, PlanItemsView } from './PlanItemsSection';
+import { MAX_SETS, PlanItemsEditor, PlanItemsView } from './PlanItemsSection';
 import './PlanModal.css';
 
 const DEFAULT_CATEGORIES = ['Strength', 'Hypertrophy', 'Cardio', 'Mobility'];
@@ -28,19 +29,35 @@ const toForm = (plan) =>
       }
     : EMPTY_FORM;
 
+const defaultSets = () => Array.from({ length: DEFAULT_SETS }, () => ({ reps: DEFAULT_REPS }));
+
+/* Accepts the new format (sets: [{ reps }]) and the old one (sets: 3, reps: '10'). */
+const toSets = (item) => {
+  if (Array.isArray(item.sets)) {
+    return item.sets.length
+      ? item.sets.map((set) => ({
+          reps: String((typeof set === 'object' ? set?.reps : set) ?? DEFAULT_REPS),
+        }))
+      : defaultSets();
+  }
+
+  const count = Math.max(1, Number(item.sets) || DEFAULT_SETS);
+  return Array.from({ length: count }, () => ({ reps: String(item.reps ?? DEFAULT_REPS) }));
+};
+
 const toItems = (plan) =>
   (Array.isArray(plan?.items) ? plan.items : []).map((item, index) => ({
     key: item.exerciseId != null ? `ex-${item.exerciseId}` : `${item.name}-${index}`,
     exerciseId: item.exerciseId,
     name: item.name,
     muscleGroup: item.muscleGroup || 'General',
-    sets: item.sets ?? DEFAULT_SETS,
-    reps: String(item.reps ?? DEFAULT_REPS),
+    sets: toSets(item),
   }));
 
 /*
   mode: 'view' | 'create' | 'edit'
-  plan: { id, name, subtitle, category, difficulty, durationMin, items: [{ exerciseId, name, muscleGroup, sets, reps }] }
+  plan: { id, name, subtitle, category, difficulty, durationMin,
+          items: [{ exerciseId, name, muscleGroup, sets: [{ reps }] }] }
 */
 const PlanModalContent = ({
   initialMode = 'view',
@@ -62,9 +79,12 @@ const PlanModalContent = ({
   const [selected, setSelected] = useState(() => new Set());
   const [search, setSearch] = useState('');
   const [muscle, setMuscle] = useState(ALL_MUSCLES);
+  const [detail, setDetail] = useState(null);
 
+  // Picker is not a modal, so it handles Escape itself.
+  // While exercise details are open, Modal's own stack closes only the top modal.
   useEffect(() => {
-    if (!picking) return undefined;
+    if (!picking || detail) return undefined;
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -76,7 +96,16 @@ const PlanModalContent = ({
 
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [picking]);
+  }, [picking, detail]);
+
+  const exerciseById = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises]);
+
+  const getExercise = (item) =>
+    exerciseById.get(item.exerciseId) ?? {
+      id: item.exerciseId,
+      name: item.name,
+      muscleGroup: item.muscleGroup,
+    };
 
   const addedIds = useMemo(() => new Set(items.map((item) => item.exerciseId).filter((id) => id != null)), [items]);
 
@@ -98,8 +127,27 @@ const PlanModalContent = ({
 
   const setField = (field) => (event) => setForm((previous) => ({ ...previous, [field]: event.target.value }));
 
-  const updateItem = (key, field, value) =>
-    setItems((previous) => previous.map((item) => (item.key === key ? { ...item, [field]: value } : item)));
+  const updateItem = (key, updater) =>
+    setItems((previous) => previous.map((item) => (item.key === key ? updater(item) : item)));
+
+  const changeSet = (key, setIndex, reps) =>
+    updateItem(key, (item) => ({
+      ...item,
+      sets: item.sets.map((set, i) => (i === setIndex ? { ...set, reps } : set)),
+    }));
+
+  // A new set copies the reps of the last one, so it is a one-click action.
+  const addSet = (key) =>
+    updateItem(key, (item) =>
+      item.sets.length >= MAX_SETS
+        ? item
+        : { ...item, sets: [...item.sets, { reps: item.sets.at(-1)?.reps || DEFAULT_REPS }] },
+    );
+
+  const removeSet = (key, setIndex) =>
+    updateItem(key, (item) =>
+      item.sets.length <= 1 ? item : { ...item, sets: item.sets.filter((_, i) => i !== setIndex) },
+    );
 
   const removeItem = (key) => setItems((previous) => previous.filter((item) => item.key !== key));
 
@@ -126,8 +174,7 @@ const PlanModalContent = ({
         exerciseId: exercise.id,
         name: exercise.name,
         muscleGroup: getMuscleGroup(exercise),
-        sets: DEFAULT_SETS,
-        reps: DEFAULT_REPS,
+        sets: defaultSets(),
       }));
 
     setItems((previous) => [...previous, ...toAdd]);
@@ -157,8 +204,7 @@ const PlanModalContent = ({
           exerciseId: item.exerciseId,
           name: item.name,
           muscleGroup: item.muscleGroup,
-          sets: Number(item.sets) || DEFAULT_SETS,
-          reps: String(item.reps).trim() || DEFAULT_REPS,
+          sets: item.sets.map((set) => ({ reps: String(set.reps).trim() || DEFAULT_REPS })),
         })),
       },
       mode,
@@ -238,40 +284,49 @@ const PlanModalContent = ({
   );
 
   return (
-    <Modal
-      onClose={onClose}
-      labelledBy="pm-title"
-      closeLabel="Close plan"
-      sidebar={sidebar}
-      header={header}
-      footer={footer}
-      zIndex={zIndex}
-    >
-      {picking ? (
-        <ExercisePicker
-          exercises={exercises}
-          loading={exercisesLoading}
-          error={exercisesError}
-          addedIds={addedIds}
-          selected={selected}
-          onToggle={togglePicked}
-          search={search}
-          onSearch={setSearch}
-          muscle={muscle}
-          onMuscle={setMuscle}
-        />
-      ) : isView ? (
-        <PlanItemsView items={items} />
-      ) : (
-        <PlanItemsEditor
-          items={items}
-          error={submitted ? errors.items : ''}
-          onChange={updateItem}
-          onRemove={removeItem}
-          onAdd={openPicker}
-        />
-      )}
-    </Modal>
+    <>
+      <Modal
+        onClose={onClose}
+        labelledBy="pm-title"
+        closeLabel="Close plan"
+        sidebar={sidebar}
+        header={header}
+        footer={footer}
+        zIndex={zIndex}
+      >
+        {picking ? (
+          <ExercisePicker
+            exercises={exercises}
+            loading={exercisesLoading}
+            error={exercisesError}
+            addedIds={addedIds}
+            selected={selected}
+            onToggle={togglePicked}
+            onOpenDetails={setDetail}
+            search={search}
+            onSearch={setSearch}
+            muscle={muscle}
+            onMuscle={setMuscle}
+          />
+        ) : isView ? (
+          <PlanItemsView items={items} getExercise={getExercise} onOpenDetails={setDetail} />
+        ) : (
+          <PlanItemsEditor
+            items={items}
+            error={submitted ? errors.items : ''}
+            getExercise={getExercise}
+            onOpenDetails={setDetail}
+            onSetChange={changeSet}
+            onAddSet={addSet}
+            onRemoveSet={removeSet}
+            onRemove={removeItem}
+            onAdd={openPicker}
+          />
+        )}
+      </Modal>
+
+      {detail && <ExerciseDetails exercise={detail} onClose={() => setDetail(null)} />}
+    </>
   );
 };
 
