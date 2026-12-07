@@ -1,4 +1,4 @@
-const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
+import { LEVELS } from './planConstants';
 
 const Field = ({ label, error, children }) => (
   <label className="pm-field">
@@ -19,7 +19,7 @@ const PlanFormFields = ({ form, errors, submitted, categories, onChange }) => (
         className="pm-input"
         type="text"
         value={form.name}
-        maxLength={60}
+        maxLength={100}
         placeholder="Name your plan"
         onChange={onChange('name')}
       />
@@ -52,7 +52,7 @@ const PlanFormFields = ({ form, errors, submitted, categories, onChange }) => (
           className="pm-input"
           type="number"
           min="1"
-          max="300"
+          max="2147483647"
           inputMode="numeric"
           value={form.durationMin}
           onChange={onChange('durationMin')}
@@ -60,11 +60,12 @@ const PlanFormFields = ({ form, errors, submitted, categories, onChange }) => (
       </Field>
     </div>
 
-    <Field label="Focus">
+    <Field label="Focus" error={submitted ? errors.category : ''}>
       <input
         className="pm-input"
         type="text"
         list="pm-categories"
+        maxLength={40}
         value={form.category}
         placeholder="Choose or type a focus"
         onChange={onChange('category')}
@@ -78,5 +79,4 @@ const PlanFormFields = ({ form, errors, submitted, categories, onChange }) => (
   </div>
 );
 
-export { LEVELS, PlanFormFields };
 export default PlanFormFields;

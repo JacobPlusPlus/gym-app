@@ -2,14 +2,6 @@ import { getExerciseImage } from './exerciseImages';
 
 const MAX_SETS = 20;
 
-/* "3 × 10" when all sets are equal, otherwise "10 · 8 · 6" */
-const summarizeSets = (sets) => {
-  if (!sets.length) return '—';
-  const reps = sets.map((set) => set.reps);
-  if (reps.every((value) => value === reps[0])) return `${sets.length} × ${reps[0]}`;
-  return reps.join(' · ');
-};
-
 const ExerciseThumb = ({ exercise, onOpen }) => {
   const image = getExerciseImage(exercise);
   const content = image ? <img src={image} alt="" loading="lazy" /> : <span aria-hidden="true">💪</span>;
@@ -63,7 +55,7 @@ const PlanItemsView = ({ items, getExercise, onOpenDetails }) => {
               <strong>{item.name}</strong>
               <small>{item.muscleGroup}</small>
             </span>
-            <span className="pm-sets">{summarizeSets(item.sets)}</span>
+            <span className="pm-sets">{item.sets} × {item.reps}</span>
             <span className="pm-chevron" aria-hidden="true">
               ›
             </span>
@@ -77,11 +69,10 @@ const PlanItemsView = ({ items, getExercise, onOpenDetails }) => {
 const PlanItemsEditor = ({
   items,
   error,
+  targetsError,
   getExercise,
   onOpenDetails,
-  onSetChange,
-  onAddSet,
-  onRemoveSet,
+  onItemChange,
   onRemove,
   onAdd,
 }) => {
@@ -90,7 +81,7 @@ const PlanItemsEditor = ({
       <div className="pm-panel">
         <div className="pm-empty pm-empty-add">
           <p>No exercises yet</p>
-          <span>Pick exercises, then set the reps for every set.</span>
+          <span>Pick exercises, then set the number of sets and shared reps target.</span>
           <button type="button" className="pm-add-btn pm-add-btn-solid" onClick={onAdd}>
             + Add exercises
           </button>
@@ -117,7 +108,7 @@ const PlanItemsEditor = ({
               <span className="pm-row-info">
                 <strong>{item.name}</strong>
                 <small>
-                  {item.muscleGroup} · {item.sets.length} {item.sets.length === 1 ? 'set' : 'sets'}
+                  {item.muscleGroup} · {item.sets || 0} {(Number(item.sets) === 1) ? 'set' : 'sets'}
                 </small>
               </span>
               <button
@@ -130,39 +121,35 @@ const PlanItemsEditor = ({
               </button>
             </div>
 
-            <div className="pm-sets-grid">
-              {item.sets.map((set, setIndex) => (
-                <div className="pm-set" key={setIndex}>
-                  <span className="pm-set-label">Set {setIndex + 1}</span>
-                  <input
-                    className="pm-input"
-                    type="text"
-                    maxLength={8}
-                    placeholder="8-10"
-                    aria-label={`${item.name}, set ${setIndex + 1} reps`}
-                    value={set.reps}
-                    onChange={(e) => onSetChange(item.key, setIndex, e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="pm-set-remove"
-                    aria-label={`Remove set ${setIndex + 1} of ${item.name}`}
-                    disabled={item.sets.length <= 1}
-                    onClick={() => onRemoveSet(item.key, setIndex)}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-
-              <button
-                type="button"
-                className="pm-set-add"
-                disabled={item.sets.length >= MAX_SETS}
-                onClick={() => onAddSet(item.key)}
-              >
-                <span aria-hidden="true">+</span> Set
-              </button>
+            <div className="pm-target-grid">
+              <label className="pm-target-field">
+                <span>Sets</span>
+                <input
+                  className="pm-input"
+                  type="number"
+                  min="1"
+                  max={MAX_SETS}
+                  step="1"
+                  inputMode="numeric"
+                  aria-label={`${item.name}, number of sets`}
+                  value={item.sets}
+                  onChange={(event) => onItemChange(item.key, 'sets', event.target.value)}
+                />
+              </label>
+              <label className="pm-target-field">
+                <span>Reps per set</span>
+                <input
+                  className="pm-input"
+                  type="number"
+                  min="1"
+                  max="2147483647"
+                  step="1"
+                  inputMode="numeric"
+                  aria-label={`${item.name}, reps per set`}
+                  value={item.reps}
+                  onChange={(event) => onItemChange(item.key, 'reps', event.target.value)}
+                />
+              </label>
             </div>
           </div>
         );
@@ -175,6 +162,11 @@ const PlanItemsEditor = ({
       {error && (
         <small className="pm-error" role="alert">
           {error}
+        </small>
+      )}
+      {targetsError && (
+        <small className="pm-error" role="alert">
+          {targetsError}
         </small>
       )}
     </div>
