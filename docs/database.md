@@ -58,7 +58,7 @@ a non-null `user_id` identifies a user's private plan.
 | id | serial | PK |
 | user_id | integer, nullable | FK -> users, cascade delete; null for shared presets |
 | name | varchar(100) | |
-| slug | varchar(80) | unique, stable preset identifier |
+| slug | varchar(80), nullable | stable preset identifier; unique only among shared presets |
 | subtitle | varchar(120) | |
 | category | varchar(40) | used by Workout filters |
 | difficulty | varchar(20) | Beginner / Intermediate / Advanced |
@@ -190,8 +190,10 @@ erDiagram
 ## How the tabs use it
 
 - **Workout** - reads shared presets through `GET /api/plans`.
-  Plan exercises are joined with `exercises` for their names and muscle groups. Personal plan
-  creation is not available yet.
+  Plan exercises are joined with `exercises` for their names and muscle groups. The API also returns
+  the signed-in user's plans and supports creating and deleting their own plans. Presets have no
+  owner and private plans have no slug. Deleting a plan cascades to its `plan_exercises`; linked
+  workouts are retained with `plan_id` set to `NULL`.
 - **Excersises** - reads `exercises`, filter by `muscle_group` / `equipment`
 - **Raport** - sums `workout_sets` (reps * weight_kg) per workout / per week
 - **Profile** - reads and updates `users`
