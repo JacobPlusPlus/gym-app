@@ -25,6 +25,9 @@ const Workout = () => {
   const [exercises, setExercises] = useState([]);
   const [exercisesLoading, setExercisesLoading] = useState(false);
   const [exercisesError, setExercisesError] = useState('');
+  const [planActionError, setPlanActionError] = useState('');
+  const [planSaving, setPlanSaving] = useState(false);
+  const [deletingPlanId, setDeletingPlanId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,7 +55,7 @@ const Workout = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeWorkout]);
 
-  /* Ćwiczenia ładowane raz, przy pierwszym otwarciu PlanModal (w dowolnym trybie, bo z view można przejść do edit). */
+  /* Exercises load once, when the plan modal is first opened. */
   useEffect(() => {
     if (!planModal.open || exercises.length > 0) return undefined;
 
@@ -94,7 +97,7 @@ const Workout = () => {
     const query = search.trim().toLowerCase();
 
     return workouts.filter((workout) => {
-      const isUserPlan = Boolean(workout.userId ?? workout.user_id ?? workout.isCustom);
+      const isUserPlan = workout.isPreset === false;
       const matchesCategory =
         category === 'All workouts' || (category === 'My Plans' ? isUserPlan : workout.category === category);
       const matchesDifficulty =
@@ -122,28 +125,73 @@ const Workout = () => {
   };
 
   const openCreatePlan = () => {
+    setPlanActionError('');
     ensureExercisesLoaded();
     setPlanModal({ open: true, mode: 'create', plan: null });
   };
 
   const openPlanDetails = (plan) => {
+    setPlanActionError('');
     ensureExercisesLoaded();
     setPlanModal({ open: true, mode: 'view', plan });
   };
 
+  const openPlanEdit = (plan) => {
+    if (plan.isPreset) return;
+    setPlanActionError('');
+    ensureExercisesLoaded();
+    setPlanModal({ open: true, mode: 'edit', plan });
+  };
+
   const closePlanModal = () => setPlanModal((previous) => ({ ...previous, open: false }));
 
-  /* Tymczasowo tylko lokalny stan. TODO: POST /api/plans (create) i PUT /api/plans/:id (edit). */
-  const handlePlanSubmit = (data) => {
-    if (data.id) {
-      const updated = { ...planModal.plan, ...data };
-      setWorkouts((previous) => previous.map((workout) => (workout.id === data.id ? updated : workout)));
-      setPlanModal({ open: true, mode: 'view', plan: updated });
+  const handlePlanSubmit = async (data) => {
+    setPlanActionError('');
+    setPlanSaving(true);
+    try {
+      const isEditing = planModal.mode === 'edit' && planModal.plan?.id;
+      const savedPlan = await apiFetch(isEditing ? `/api/plans/${planModal.plan.id}` : '/api/plans', {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (isEditing) {
+        setWorkouts((previous) =>
+          previous.map((workout) => (workout.id === savedPlan.id ? savedPlan : workout)),
+        );
+        setPlanModal({ open: true, mode: 'view', plan: savedPlan });
+      } else {
+        setWorkouts((previous) => [savedPlan, ...previous]);
+        setPlanModal({ open: false, mode: 'create', plan: null });
+      }
+    } catch (error) {
+      setPlanActionError(error.message);
+    } finally {
+      setPlanSaving(false);
+    }
+  };
+
+  const handlePlanDelete = async (plan) => {
+    if (plan.isPreset || !plan.id) return;
+    if (
+      !window.confirm(
+        `Permanently delete "${plan.name}"? Workout history will remain but lose this plan name.`,
+      )
+    ) {
       return;
     }
 
-    setWorkouts((previous) => [{ ...data, id: `local-${Date.now()}`, isCustom: true }, ...previous]);
-    setPlanModal({ open: false, mode: 'create', plan: null });
+    setPlanActionError('');
+    setDeletingPlanId(plan.id);
+    try {
+      await apiFetch(`/api/plans/${plan.id}`, { method: 'DELETE' });
+      setWorkouts((previous) => previous.filter((workout) => workout.id !== plan.id));
+      setPlanModal({ open: false, mode: 'view', plan: null });
+    } catch (error) {
+      setPlanActionError(error.message);
+    } finally {
+      setDeletingPlanId(null);
+    }
   };
 
   const startWorkout = (workout) => {
@@ -260,7 +308,12 @@ const Workout = () => {
         plan={planModal.plan}
         onClose={closePlanModal}
         onSubmit={handlePlanSubmit}
+        onEdit={openPlanEdit}
+        onDelete={handlePlanDelete}
         onStart={startWorkout}
+        isSaving={planSaving}
+        deletingPlanId={deletingPlanId}
+        actionError={planActionError}
         exercises={exercises}
         exercisesLoading={exercisesLoading}
         exercisesError={exercisesError}

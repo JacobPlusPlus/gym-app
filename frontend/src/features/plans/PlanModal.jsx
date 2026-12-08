@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import Modal from '../../components/modal/Modal';
 import ExerciseDetails from '../exercises/ExerciseDetails';
 import ExercisePicker, { ALL_MUSCLES, getMuscleGroup } from './ExercisePicker';
-import PlanFormFields, { LEVELS } from './PlanFormFields';
+import PlanFormFields from './PlanFormFields';
+import { LEVELS } from './planConstants';
 import { MAX_SETS, PlanItemsEditor, PlanItemsView } from './PlanItemsSection';
 import './PlanModal.css';
 
 const DEFAULT_CATEGORIES = ['Strength', 'Hypertrophy', 'Cardio', 'Mobility'];
-const DEFAULT_SETS = 3;
+const DEFAULT_SETS = '3';
 const DEFAULT_REPS = '10';
 
 const EMPTY_FORM = {
@@ -29,49 +30,39 @@ const toForm = (plan) =>
       }
     : EMPTY_FORM;
 
-const defaultSets = () => Array.from({ length: DEFAULT_SETS }, () => ({ reps: DEFAULT_REPS }));
-
-/* Accepts the new format (sets: [{ reps }]) and the old one (sets: 3, reps: '10'). */
-const toSets = (item) => {
-  if (Array.isArray(item.sets)) {
-    return item.sets.length
-      ? item.sets.map((set) => ({
-          reps: String((typeof set === 'object' ? set?.reps : set) ?? DEFAULT_REPS),
-        }))
-      : defaultSets();
-  }
-
-  const count = Math.max(1, Number(item.sets) || DEFAULT_SETS);
-  return Array.from({ length: count }, () => ({ reps: String(item.reps ?? DEFAULT_REPS) }));
-};
-
 const toItems = (plan) =>
   (Array.isArray(plan?.items) ? plan.items : []).map((item, index) => ({
     key: item.exerciseId != null ? `ex-${item.exerciseId}` : `${item.name}-${index}`,
     exerciseId: item.exerciseId,
     name: item.name,
     muscleGroup: item.muscleGroup || 'General',
-    sets: toSets(item),
+    sets: String(item.sets ?? DEFAULT_SETS),
+    reps: String(item.reps ?? DEFAULT_REPS),
   }));
 
 /*
   mode: 'view' | 'create' | 'edit'
   plan: { id, name, subtitle, category, difficulty, durationMin,
-          items: [{ exerciseId, name, muscleGroup, sets: [{ reps }] }] }
+          items: [{ exerciseId, name, muscleGroup, sets, reps }] }
 */
 const PlanModalContent = ({
   initialMode = 'view',
   plan = null,
   onClose,
   onSubmit,
+  onEdit,
+  onDelete,
   onStart,
+  isSaving = false,
+  deletingPlanId = null,
+  actionError = '',
   exercises = [],
   exercisesLoading = false,
   exercisesError = '',
   categories = DEFAULT_CATEGORIES,
   zIndex,
 }) => {
-  const [mode, setMode] = useState(initialMode);
+  const mode = initialMode;
   const [form, setForm] = useState(() => toForm(plan));
   const [items, setItems] = useState(() => toItems(plan));
   const [submitted, setSubmitted] = useState(false);
@@ -110,43 +101,50 @@ const PlanModalContent = ({
   const addedIds = useMemo(() => new Set(items.map((item) => item.exerciseId).filter((id) => id != null)), [items]);
 
   const errors = useMemo(
-    () => ({
-      name: form.name.trim() ? '' : 'Enter a plan name.',
-      duration: Number(form.durationMin) > 0 ? '' : 'Enter minutes.',
-      items: items.length ? '' : 'Add at least one exercise.',
-    }),
-    [form.name, form.durationMin, items.length],
+    () => {
+      const durationMin = Number(form.durationMin);
+      return {
+        name: form.name.trim() ? '' : 'Enter a plan name.',
+        duration:
+          Number.isInteger(durationMin) && durationMin > 0 && durationMin <= 2147483647
+            ? ''
+            : 'Enter a positive whole number of minutes.',
+        category:
+          form.category.trim().length > 0 && form.category.trim().length <= 40
+            ? ''
+            : 'Enter a focus between 1 and 40 characters.',
+        items: items.length ? '' : 'Add at least one exercise.',
+        targets: items.some((item) => {
+          const sets = Number(item.sets);
+          const reps = Number(item.reps);
+          return (
+            !Number.isInteger(sets) ||
+            sets < 1 ||
+            sets > MAX_SETS ||
+            !Number.isInteger(reps) ||
+            reps < 1 ||
+            reps > 2147483647
+          );
+        })
+          ? `Each exercise needs 1-${MAX_SETS} sets and a positive whole-number reps target.`
+          : '',
+      };
+    },
+    [form.name, form.durationMin, form.category, items],
   );
 
-  const hasErrors = Boolean(errors.name || errors.duration || errors.items);
+  const hasErrors = Boolean(errors.name || errors.duration || errors.category || errors.items || errors.targets);
 
   const isView = mode === 'view';
-  const isCreate = mode === 'create';
-  const title = isView ? form.name || 'Workout plan' : isCreate ? 'New plan' : 'Edit plan';
+  const isEditing = mode === 'edit';
+  const title = isView ? form.name || 'Workout plan' : isEditing ? 'Edit plan' : 'New plan';
   const itemsLabel = `${items.length} ${items.length === 1 ? 'exercise' : 'exercises'}`;
 
   const setField = (field) => (event) => setForm((previous) => ({ ...previous, [field]: event.target.value }));
 
-  const updateItem = (key, updater) =>
-    setItems((previous) => previous.map((item) => (item.key === key ? updater(item) : item)));
-
-  const changeSet = (key, setIndex, reps) =>
-    updateItem(key, (item) => ({
-      ...item,
-      sets: item.sets.map((set, i) => (i === setIndex ? { ...set, reps } : set)),
-    }));
-
-  // A new set copies the reps of the last one, so it is a one-click action.
-  const addSet = (key) =>
-    updateItem(key, (item) =>
-      item.sets.length >= MAX_SETS
-        ? item
-        : { ...item, sets: [...item.sets, { reps: item.sets.at(-1)?.reps || DEFAULT_REPS }] },
-    );
-
-  const removeSet = (key, setIndex) =>
-    updateItem(key, (item) =>
-      item.sets.length <= 1 ? item : { ...item, sets: item.sets.filter((_, i) => i !== setIndex) },
+  const updateItem = (key, field, value) =>
+    setItems((previous) =>
+      previous.map((item) => (item.key === key ? { ...item, [field]: value } : item)),
     );
 
   const removeItem = (key) => setItems((previous) => previous.filter((item) => item.key !== key));
@@ -174,41 +172,30 @@ const PlanModalContent = ({
         exerciseId: exercise.id,
         name: exercise.name,
         muscleGroup: getMuscleGroup(exercise),
-        sets: defaultSets(),
+        sets: DEFAULT_SETS,
+        reps: DEFAULT_REPS,
       }));
 
     setItems((previous) => [...previous, ...toAdd]);
     setPicking(false);
   };
 
-  const cancelEdit = () => {
-    setForm(toForm(plan));
-    setItems(toItems(plan));
-    setSubmitted(false);
-    setMode('view');
-  };
-
   const handleSave = () => {
     setSubmitted(true);
     if (hasErrors) return;
 
-    onSubmit?.(
-      {
-        id: plan?.id,
-        name: form.name.trim(),
-        subtitle: form.subtitle.trim(),
-        category: form.category.trim(),
-        difficulty: form.difficulty,
-        durationMin: Number(form.durationMin),
-        items: items.map((item) => ({
-          exerciseId: item.exerciseId,
-          name: item.name,
-          muscleGroup: item.muscleGroup,
-          sets: item.sets.map((set) => ({ reps: String(set.reps).trim() || DEFAULT_REPS })),
-        })),
-      },
-      mode,
-    );
+    onSubmit?.({
+      name: form.name.trim(),
+      subtitle: form.subtitle.trim(),
+      category: form.category.trim(),
+      difficulty: form.difficulty,
+      durationMin: Number(form.durationMin),
+      items: items.map((item) => ({
+        exerciseId: item.exerciseId,
+        sets: Number(item.sets),
+        reps: Number(item.reps),
+      })),
+    });
   };
 
   const sidebar = (
@@ -265,20 +252,32 @@ const PlanModalContent = ({
     </>
   ) : isView ? (
     <>
-      <button type="button" className="btn btn-secondary" onClick={() => setMode('edit')}>
-        Edit plan
-      </button>
+      {plan && !plan.isPreset && (
+        <>
+          <button type="button" className="btn btn-secondary" onClick={() => onEdit?.(plan)}>
+            Edit plan
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary pm-delete"
+            disabled={deletingPlanId === plan.id}
+            onClick={() => onDelete?.(plan)}
+          >
+            {deletingPlanId === plan.id ? 'Deleting…' : 'Delete plan'}
+          </button>
+        </>
+      )}
       <button type="button" className="btn btn-primary" onClick={() => onStart?.(plan)}>
         ▷ Start workout
       </button>
     </>
   ) : (
     <>
-      <button type="button" className="btn btn-secondary" onClick={isCreate ? onClose : cancelEdit}>
+      <button type="button" className="btn btn-secondary" onClick={onClose}>
         Cancel
       </button>
-      <button type="button" className="btn btn-primary" onClick={handleSave}>
-        {isCreate ? 'Create plan' : 'Save changes'}
+      <button type="button" className="btn btn-primary" disabled={isSaving} onClick={handleSave}>
+        {isSaving ? 'Saving…' : isEditing ? 'Save changes' : 'Create plan'}
       </button>
     </>
   );
@@ -294,6 +293,11 @@ const PlanModalContent = ({
         footer={footer}
         zIndex={zIndex}
       >
+        {actionError && (
+          <p className="pm-error" role="alert">
+            {actionError}
+          </p>
+        )}
         {picking ? (
           <ExercisePicker
             exercises={exercises}
@@ -314,11 +318,10 @@ const PlanModalContent = ({
           <PlanItemsEditor
             items={items}
             error={submitted ? errors.items : ''}
+            targetsError={submitted ? errors.targets : ''}
             getExercise={getExercise}
             onOpenDetails={setDetail}
-            onSetChange={changeSet}
-            onAddSet={addSet}
-            onRemoveSet={removeSet}
+            onItemChange={updateItem}
             onRemove={removeItem}
             onAdd={openPicker}
           />
