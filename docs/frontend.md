@@ -79,6 +79,7 @@ W środowisku deweloperskim Vite przekierowuje żądania z prefiksem `/api` do b
 Aktualnie API jest wykorzystywane do:
 
 - pobierania listy ćwiczeń w sekcji Exercises,
+- pobierania planów treningowych w sekcji Workout,
 - pobierania danych wykorzystywanych w Dashboard i Reports.
 
 Szczegółowy opis endpointów, parametrów i odpowiedzi znajduje się w dokumentacji [API](api.md).
@@ -89,7 +90,10 @@ Nie wszystkie sekcje aplikacji korzystają obecnie z danych pobieranych z backen
 
 - **Exercises** – pobiera listę ćwiczeń z API, a wyszukiwanie i filtrowanie odbywa się po stronie frontendu.
 - **Dashboard, Workout i Reports** – pobierają statystyki z API dla zalogowanego konta.
-- **Workout** – obecnie korzysta z przykładowych danych.
+- **Workout** – pobiera wspólne presety i prywatne plany użytkownika z `/api/plans`; można je filtrować
+  po kategorii i poziomie oraz wyszukiwać. Zalogowany użytkownik może tworzyć i usuwać własne plany.
+  Może też edytować własne plany przez API. Dla ćwiczenia ustawia liczbę serii i jedną wspólną
+  liczbę powtórzeń.
 - **Profile** – wyświetla i aktualizuje dane zalogowanego użytkownika.
 - **Settings** – zapisuje preferencje osobno dla każdego konta.
 
@@ -215,6 +219,7 @@ During development, Vite redirects requests with the `/api` prefix to the backen
 The API is currently used to:
 
 - Retrieve the exercise list in the Exercises section.
+- Retrieve workout plans in the Workout section.
 - Retrieve report data used by Dashboard and Reports.
 
 A detailed description of endpoints, parameters and responses is available in the [API Documentation](api.md).
@@ -225,7 +230,10 @@ Not all application sections currently use data retrieved from the backend.
 
 - **Exercises** – retrieves the exercise list from the API; searching and filtering are performed on the frontend.
 - **Dashboard, Workout and Reports** – retrieve statistics for the authenticated account.
-- **Workout** – currently uses sample data.
+- **Workout** – retrieves shared presets and the user's private plans from `/api/plans`; plans can be
+  filtered by category and difficulty and searched by plan name, subtitle and exercise. Signed-in users
+  can create, edit and delete their own plans. Each exercise has a set count and one shared reps
+  target.
 - **Profile** – displays and updates the authenticated user's details.
 - **Settings** – stores preferences separately for each account.
 

@@ -1,8 +1,9 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import AppLayout from './components/AppLayout';
+import AppLayout from './components/layout/AppLayout';
 import { AuthProvider } from './context/AuthProvider';
 import { useAuth } from './context/useAuth';
 import Exercises from './pages/Exercises';
+import Feedback from './pages/Feedback';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Profile from './pages/Profile';
@@ -43,6 +44,7 @@ function App() {
             <Route path="reports" element={<Reports />} />
             <Route path="profile" element={<Profile />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="feedback" element={<Feedback />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,0 +1,307 @@
+﻿.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 260px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 24px 16px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  color: var(--text);
+  transition:
+    flex-basis 0.2s ease,
+    padding 0.2s ease;
+}
+
+/* Nagłówek i marka */
+.sidebar-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  color: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 0.5px;
+  user-select: none;
+  cursor: pointer;
+}
+
+.brand-text {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.brand-gym {
+  font-weight: 800;
+}
+
+.brand-app {
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.collapse-btn {
+  position: absolute;
+  top: 6px;
+  right: -29px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.collapse-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.collapse-icon {
+  transition: transform 0.2s ease;
+}
+
+/* Nawigacja */
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-heading {
+  padding: 0 12px;
+  margin: 10px 0;
+  color: var(--text-subtle);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.nav-item:hover {
+  color: var(--text);
+  background-color: var(--hover-bg);
+}
+
+.nav-item.active {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-soft-border);
+  box-shadow: inset 4px 0 0 0 var(--accent);
+}
+
+.nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+
+/* Komunikat błędu wylogowania */
+.sidebar > .login-notice {
+  margin: auto 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--danger-border, var(--border));
+  background: var(--danger-soft, var(--surface-2));
+  color: var(--danger, var(--text));
+  font-size: 12px;
+}
+
+/* Stopka z profilem i wylogowaniem */
+.sidebar-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: stretch;
+  height: 54px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.sidebar > .login-notice + .sidebar-footer {
+  margin-top: 0;
+}
+
+.user-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.user-profile-card:hover,
+.logout-btn:hover {
+  background: var(--hover-bg);
+}
+
+.user-profile-card:hover .user-chevron {
+  transform: translateX(2px);
+  color: var(--text);
+}
+
+.user-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.user-name,
+.user-plan {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.user-name {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.user-plan {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.user-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease;
+}
+
+.logout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-left: 1px solid var(--border);
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.logout-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.logout-btn:hover {
+  color: var(--accent);
+}
+
+/* Stan zwinięty */
+.sidebar.collapsed {
+  flex: 0 0 72px;
+  padding: 24px 12px;
+}
+
+.sidebar.collapsed .collapse-icon {
+  transform: rotate(180deg);
+}
+
+.sidebar.collapsed .sidebar-header,
+.sidebar.collapsed .nav-item,
+.sidebar.collapsed .user-profile-card {
+  justify-content: center;
+}
+
+.sidebar.collapsed .nav-item {
+  padding: 0;
+}
+
+.sidebar.collapsed .sidebar-footer {
+  flex-direction: column;
+  height: auto;
+  width: 100%;
+}
+
+.sidebar.collapsed .user-profile-card {
+  padding: 8px 0;
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.sidebar.collapsed .logout-btn {
+  width: 100%;
+  height: 44px;
+  border-left: none;
+  border-top: 1px solid var(--border);
+}

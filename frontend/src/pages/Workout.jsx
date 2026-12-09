@@ -1,137 +1,208 @@
-import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "../context/useAuth";
+import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../context/useAuth';
+import PageBanner from '../components/banner/PageBanner';
+import FilterPanel from '../components/filters/FilterPanel';
+import { WorkoutIcon } from '../components/icons/Icons';
+import ActionButton from '../components/button/ActionButton';
+import '../styles/Workout.css';
+import WorkoutCard from '../components/cards/WorkoutCard';
+import PlanModal from '../features/plans/PlanModal';
 
-const initialWorkouts = [
-  {
-    id: 1,
-    name: "Push",
-    subtitle: "Chest, shoulders, and triceps",
-    category: "Upper body",
-    level: "Intermediate",
-    duration: 60,
-    icon: "↗",
-    items: [
-      { name: "Barbell Bench Press", sets: "4 × 8", muscle: "Chest" },
-      { name: "Incline Dumbbell Press", sets: "3 × 10", muscle: "Chest" },
-      { name: "Overhead Press", sets: "3 × 8", muscle: "Shoulders" },
-      { name: "Dumbbell Lateral Raise", sets: "3 × 12", muscle: "Shoulders" },
-      { name: "Triceps Pushdown", sets: "3 × 12", muscle: "Triceps" },
-      { name: "Push-Up", sets: "3 × max", muscle: "Chest" },
-    ],
-  },
-  {
-    id: 2,
-    name: "Pull",
-    subtitle: "Back and biceps",
-    category: "Upper body",
-    level: "Intermediate",
-    duration: 75,
-    icon: "⌁",
-    items: [
-      { name: "Deadlift", sets: "4 × 5", muscle: "Back" },
-      { name: "Pull-Up", sets: "4 × 8–10", muscle: "Back" },
-      { name: "Dumbbell Row", sets: "4 × 8–10", muscle: "Back" },
-      { name: "Lat Pulldown", sets: "3 × 12", muscle: "Back" },
-      { name: "Face Pull", sets: "3 × 15", muscle: "Shoulders" },
-      { name: "Barbell Curl", sets: "3 × 10", muscle: "Biceps" },
-      { name: "Hammer Curl", sets: "3 × 12", muscle: "Biceps" },
-    ],
-  },
-  {
-    id: 3,
-    name: "Legs",
-    subtitle: "Legs and glutes",
-    category: "Lower body",
-    level: "Intermediate",
-    duration: 65,
-    icon: "⌘",
-    items: [
-      { name: "Barbell Back Squat", sets: "4 × 8", muscle: "Legs" },
-      { name: "Leg Press", sets: "3 × 12", muscle: "Legs" },
-      { name: "Romanian Deadlift", sets: "3 × 10", muscle: "Hamstrings" },
-      { name: "Leg Extension", sets: "3 × 12", muscle: "Quadriceps" },
-      { name: "Leg Curl", sets: "3 × 12", muscle: "Hamstrings" },
-      { name: "Calf Raise", sets: "4 × 15", muscle: "Calves" },
-    ],
-  },
-  {
-    id: 4,
-    name: "Full Body",
-    subtitle: "A full-body session",
-    category: "Full body",
-    level: "Beginner",
-    duration: 45,
-    icon: "▤",
-    items: [
-      { name: "Goblet Squat", sets: "3 × 12", muscle: "Legs" },
-      { name: "Dumbbell Bench Press", sets: "3 × 10", muscle: "Chest" },
-      { name: "Machine Row", sets: "3 × 12", muscle: "Back" },
-      { name: "Dumbbell Shoulder Press", sets: "3 × 10", muscle: "Shoulders" },
-      { name: "Plank", sets: "3 × 30 sec", muscle: "Core" },
-    ],
-  },
-];
-
-const categories = ["All workouts", "Upper body", "Lower body", "Full body"];
+const DIFFICULTIES = ['All levels', 'Beginner', 'Intermediate', 'Advanced'];
 
 const Workout = () => {
   const { apiFetch } = useAuth();
-  const [report, setReport] = useState(null);
-  const [reportError, setReportError] = useState(false);
-  const [workouts] = useState(initialWorkouts);
-  const [category, setCategory] = useState("All workouts");
-  const [search, setSearch] = useState("");
-  const [selectedWorkout, setSelectedWorkout] = useState(null);
+  const [workouts, setWorkouts] = useState([]);
+  const [plansLoading, setPlansLoading] = useState(true);
+  const [plansError, setPlansError] = useState('');
+  const [category, setCategory] = useState('All workouts');
+  const [difficulty, setDifficulty] = useState('All levels');
+  const [search, setSearch] = useState('');
   const [activeWorkout, setActiveWorkout] = useState(null);
   const [completedExercises, setCompletedExercises] = useState([]);
 
+  const [planModal, setPlanModal] = useState({ open: false, mode: 'view', plan: null });
+  const [exercises, setExercises] = useState([]);
+  const [exercisesLoading, setExercisesLoading] = useState(false);
+  const [exercisesError, setExercisesError] = useState('');
+  const [planActionError, setPlanActionError] = useState('');
+  const [planSaving, setPlanSaving] = useState(false);
+  const [deletingPlanId, setDeletingPlanId] = useState(null);
+
   useEffect(() => {
-    apiFetch("/api/reports")
-      .then(setReport)
-      .catch(() => setReportError(true));
+    const controller = new AbortController();
+
+    apiFetch('/api/plans', { signal: controller.signal })
+      .then(setWorkouts)
+      .catch((error) => {
+        if (!controller.signal.aborted) setPlansError(error.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setPlansLoading(false);
+      });
+
+    return () => controller.abort();
   }, [apiFetch]);
 
-  const overview = [
-    { icon: "▦", value: report?.summary.workouts ?? "—", label: "Workouts completed" },
-    {
-      icon: "↗",
-      value: report ? `${Number(report.summary.volume).toLocaleString("en")} kg` : "—",
-      label: "Total volume",
-    },
-    {
-      icon: "◷",
-      value: report
-        ? `${Math.floor(report.summary.minutes / 60)}h ${report.summary.minutes % 60}m`
-        : "—",
-      label: "Training time",
-    },
-    { icon: "▦", value: report?.summary.sets ?? "—", label: "Sets completed" },
-  ];
+  useEffect(() => {
+    if (!activeWorkout) return;
 
-  const nextWorkout = workouts[1];
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setActiveWorkout(null);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeWorkout]);
+
+  /* Exercises load once, when the plan modal is first opened. */
+  useEffect(() => {
+    if (!planModal.open || exercises.length > 0) return undefined;
+
+    const controller = new AbortController();
+
+    apiFetch('/api/exercises', { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setExercises(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setExercisesError(error.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setExercisesLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [planModal.open, exercises.length, apiFetch]);
+
+  const categories = useMemo(
+    () => ['All workouts', ...new Set(workouts.map((workout) => workout.category).filter(Boolean)), 'My Plans'],
+    [workouts],
+  );
+
+  const planCategories = useMemo(
+    () => categories.filter((item) => item !== 'All workouts' && item !== 'My Plans'),
+    [categories],
+  );
+
+  const resetFilters = () => {
+    setSearch('');
+    setCategory('All workouts');
+    setDifficulty('All levels');
+  };
+
+  const hasActiveFilters = search.trim().length > 0 || category !== 'All workouts' || difficulty !== 'All levels';
 
   const filteredWorkouts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
     return workouts.filter((workout) => {
+      const isUserPlan = workout.isPreset === false;
       const matchesCategory =
-        category === "All workouts" || workout.category === category;
-      const matchesSearch = `${workout.name} ${workout.subtitle}`
-        .toLowerCase()
-        .includes(search.toLowerCase());
-      return matchesCategory && matchesSearch;
+        category === 'All workouts' || (category === 'My Plans' ? isUserPlan : workout.category === category);
+      const matchesDifficulty =
+        difficulty === 'All levels' || workout.difficulty?.toLowerCase() === difficulty.toLowerCase();
+      const items = Array.isArray(workout.items) ? workout.items : [];
+      const searchableText = [
+        workout.name,
+        workout.subtitle,
+        workout.category,
+        ...items.flatMap((item) => [item.name, item.muscleGroup]),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      const matchesSearch = !query || searchableText.includes(query);
+      return matchesCategory && matchesDifficulty && matchesSearch;
     });
-  }, [workouts, category, search]);
+  }, [workouts, category, difficulty, search]);
+
+  const ensureExercisesLoaded = () => {
+    if (exercises.length === 0) {
+      setExercisesLoading(true);
+      setExercisesError('');
+    }
+  };
+
+  const openCreatePlan = () => {
+    setPlanActionError('');
+    ensureExercisesLoaded();
+    setPlanModal({ open: true, mode: 'create', plan: null });
+  };
+
+  const openPlanDetails = (plan) => {
+    setPlanActionError('');
+    ensureExercisesLoaded();
+    setPlanModal({ open: true, mode: 'view', plan });
+  };
+
+  const openPlanEdit = (plan) => {
+    if (plan.isPreset) return;
+    setPlanActionError('');
+    ensureExercisesLoaded();
+    setPlanModal({ open: true, mode: 'edit', plan });
+  };
+
+  const closePlanModal = () => setPlanModal((previous) => ({ ...previous, open: false }));
+
+  const handlePlanSubmit = async (data) => {
+    setPlanActionError('');
+    setPlanSaving(true);
+    try {
+      const isEditing = planModal.mode === 'edit' && planModal.plan?.id;
+      const savedPlan = await apiFetch(isEditing ? `/api/plans/${planModal.plan.id}` : '/api/plans', {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (isEditing) {
+        setWorkouts((previous) =>
+          previous.map((workout) => (workout.id === savedPlan.id ? savedPlan : workout)),
+        );
+        setPlanModal({ open: true, mode: 'view', plan: savedPlan });
+      } else {
+        setWorkouts((previous) => [savedPlan, ...previous]);
+        setPlanModal({ open: false, mode: 'create', plan: null });
+      }
+    } catch (error) {
+      setPlanActionError(error.message);
+    } finally {
+      setPlanSaving(false);
+    }
+  };
+
+  const handlePlanDelete = async (plan) => {
+    if (plan.isPreset || !plan.id) return;
+    if (
+      !window.confirm(
+        `Permanently delete "${plan.name}"? Workout history will remain but lose this plan name.`,
+      )
+    ) {
+      return;
+    }
+
+    setPlanActionError('');
+    setDeletingPlanId(plan.id);
+    try {
+      await apiFetch(`/api/plans/${plan.id}`, { method: 'DELETE' });
+      setWorkouts((previous) => previous.filter((workout) => workout.id !== plan.id));
+      setPlanModal({ open: false, mode: 'view', plan: null });
+    } catch (error) {
+      setPlanActionError(error.message);
+    } finally {
+      setDeletingPlanId(null);
+    }
+  };
 
   const startWorkout = (workout) => {
-    setSelectedWorkout(null);
+    closePlanModal();
     setActiveWorkout(workout);
     setCompletedExercises([]);
   };
 
   const toggleExercise = (index) => {
     setCompletedExercises((previous) =>
-      previous.includes(index)
-        ? previous.filter((item) => item !== index)
-        : [...previous, index]
+      previous.includes(index) ? previous.filter((item) => item !== index) : [...previous, index],
     );
   };
 
@@ -140,197 +211,114 @@ const Workout = () => {
     setCompletedExercises([]);
   };
 
+  const activeItems = Array.isArray(activeWorkout?.items) ? activeWorkout.items : [];
+  const progressPercent = activeItems.length ? (completedExercises.length / activeItems.length) * 100 : 0;
+
   return (
     <div className="page">
-      {/* Page heading */}
-      <header className="page-header">
+      <PageBanner
+        kicker="WORKOUT SESSION"
+        title="Plan your"
+        highlight="sessions."
+        subtitle="Plan your sessions, reach your goals, and build consistency."
+        icon={<WorkoutIcon />}
+        caption={<>TIME TO WORK</>}
+        footerLeft="TRAINING PLAN"
+        footerRight={plansLoading ? 'Loading plans…' : `${workouts.length} plans available`}
+      />
+
+      <div className="section-heading">
         <div>
-          <h1 className="page-title">Workouts</h1>
-          <p className="muted">Plan your sessions, reach your goals, and build consistency.</p>
+          <span className="eyebrow">WORKOUT LIBRARY</span>
+          <h2>Browse workout plans</h2>
         </div>
 
-        <button className="btn btn-primary" onClick={() => startWorkout(workouts[0])}>
-          ▷ Start a workout
-        </button>
-      </header>
+        <ActionButton label="+ Create new plan" onClick={openCreatePlan} />
+      </div>
 
-      {/* Weekly overview */}
-      {reportError && (
-        <div className="dashboard-notice" role="alert">
-          Could not load your workout totals. Check that the backend and database are running.
+      <FilterPanel
+        ariaLabel="Workout plan filters"
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search workouts..."
+        searchAriaLabel="Search workouts"
+        selectValue={difficulty}
+        onSelectChange={setDifficulty}
+        selectOptions={DIFFICULTIES}
+        selectAriaLabel="Filter by difficulty"
+        onReset={resetFilters}
+        hasActiveFilters={hasActiveFilters}
+        chipsAriaLabel="Filter by category"
+        chips={categories.map((item) => ({
+          value: item,
+          label: item,
+          active: category === item,
+          onClick: () => setCategory(item),
+        }))}
+        resultsCount={filteredWorkouts.length}
+        totalCount={workouts.length}
+      />
+
+      {plansError && (
+        <div className="dashboard-notice card-subtitle" role="alert">
+          Could not load workout plans: {plansError}
         </div>
       )}
-      <section className="grid-4">
-        {overview.map((stat) => (
-          <article className="card" key={stat.label}>
-            <div className="row row-between">
-              <span className="icon-box">{stat.icon}</span>
-            </div>
-            <h2 className="stat-label">{stat.value}</h2>
-            <p className="muted">{stat.label}</p>
-          </article>
-        ))}
-      </section>
 
-      {/* Next workout */}
-      <section className="card">
-        <span className="eyebrow">Your next workout</span>
-        <h2 className="stat-label">
-          {nextWorkout.name} — {nextWorkout.subtitle.toLowerCase()}
-        </h2>
-        <p className="muted">
-          {nextWorkout.items.length} exercises · about {nextWorkout.duration} min
-        </p>
-
-        <div className="card-subtitle">
-          {nextWorkout.items.slice(0, 3).map((item, index) => (
-            <div className="list-row" key={item.name}>
-              <span className="icon-box">{index + 1}</span>
-              <strong className="grow">{item.name}</strong>
-              <span className="muted">{item.sets}</span>
-            </div>
-          ))}
+      {plansLoading ? (
+        <div className="empty-state card-subtitle" role="status">
+          Loading workout plans…
         </div>
-
-        <button
-          className="btn btn-primary btn-block"
-          onClick={() => startWorkout(nextWorkout)}
-        >
-          ▷ Start this plan
-        </button>
-      </section>
-
-      {/* Workout plans */}
-      <section className="card">
-        <div className="card-header row row-between">
-          <div>
-            <h2>Workout library</h2>
-            <p className="muted">Choose a session that fits your training plan.</p>
-          </div>
-          <span className="muted">{filteredWorkouts.length} plans</span>
-        </div>
-
-        <div className="stack">
-          <div className="toolbar">
-            <input
-              type="search"
-              className="input"
-              placeholder="Search workouts..."
-              aria-label="Search workouts"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-
-          <div className="row row-tight">
-            {categories.map((item) => (
-              <button
-                key={item}
-                className={category === item ? "chip active" : "chip"}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
+      ) : (
+        !plansError && (
+          <div className="grid-2 workouts-grid">
+            {filteredWorkouts.map((workout) => (
+              <WorkoutCard
+                key={workout.id ?? workout.slug}
+                className="workout-card"
+                markClassName="workout-card-mark"
+                workout={workout}
+                onSelect={openPlanDetails}
+              />
             ))}
           </div>
-        </div>
+        )
+      )}
 
-        <div className="grid-2 card-subtitle">
-          {filteredWorkouts.map((workout) => (
-            <article className="card" key={workout.id}>
-              <div className="row row-between">
-                <span className="icon-box">{workout.icon}</span>
-                <span className="badge">{workout.category}</span>
-              </div>
-
-              <h3 className="stat-label">{workout.name}</h3>
-              <p className="muted">{workout.subtitle}</p>
-
-              <div className="row row-tight stat-label">
-                <span className="muted">◷ {workout.duration} min</span>
-                <span className="muted">▦ {workout.items.length} exercises</span>
-              </div>
-
-              <div className="row row-between">
-                <span className="muted">{workout.level}</span>
-                <button
-                  className="btn-link"
-                  onClick={() => setSelectedWorkout(workout)}
-                >
-                  Details ›
-                </button>
-              </div>
-
-              <button
-                className="btn btn-secondary btn-block stat-label"
-                onClick={() => startWorkout(workout)}
-              >
-                ▷ Start workout
-              </button>
-            </article>
-          ))}
-        </div>
-
-        {filteredWorkouts.length === 0 && (
-          <div className="empty-state">
-            <h3>No workouts found</h3>
-            <p>Adjust your search or choose a different category.</p>
-          </div>
-        )}
-      </section>
-
-      {/* Plan details modal */}
-      {selectedWorkout && (
-        <div className="modal-overlay" onClick={() => setSelectedWorkout(null)}>
-          <section
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="workout-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              className="modal-close"
-              onClick={() => setSelectedWorkout(null)}
-              aria-label="Close"
-            >
-              ×
+      {!plansLoading && !plansError && filteredWorkouts.length === 0 && (
+        <div className="empty-state">
+          <h3>{category === 'My Plans' ? 'No custom plans yet' : 'No workouts found'}</h3>
+          <p>
+            {category === 'My Plans'
+              ? 'Create your first custom workout plan to see it here.'
+              : 'Adjust your search or choose a different category.'}
+          </p>
+          {hasActiveFilters && (
+            <button type="button" className="btn btn-secondary" onClick={resetFilters}>
+              Reset filters
             </button>
-
-            <span className="eyebrow">Plan details</span>
-            <h2 id="workout-dialog-title" className="stat-label">
-              {selectedWorkout.name} — workout plan
-            </h2>
-            <p className="muted">{selectedWorkout.subtitle}</p>
-
-            <div className="row row-tight stat-label">
-              <span className="badge">{selectedWorkout.duration} min</span>
-              <span className="badge">{selectedWorkout.items.length} exercises</span>
-              <span className="badge">{selectedWorkout.level}</span>
-            </div>
-
-            <div>
-              {selectedWorkout.items.map((item, index) => (
-                <div className="list-row" key={item.name}>
-                  <span className="icon-box">{index + 1}</span>
-                  <div className="grow">
-                    <strong>{item.name}</strong>
-                    <p className="muted">{item.muscle}</p>
-                  </div>
-                  <span className="muted">{item.sets}</span>
-                </div>
-              ))}
-            </div>
-
-            <button
-              className="btn btn-primary btn-block stat-label"
-              onClick={() => startWorkout(selectedWorkout)}
-            >
-              ▷ Start workout
-            </button>
-          </section>
+          )}
         </div>
       )}
+
+      {/* Plan modal: view / create / edit */}
+      <PlanModal
+        isOpen={planModal.open}
+        mode={planModal.mode}
+        plan={planModal.plan}
+        onClose={closePlanModal}
+        onSubmit={handlePlanSubmit}
+        onEdit={openPlanEdit}
+        onDelete={handlePlanDelete}
+        onStart={startWorkout}
+        isSaving={planSaving}
+        deletingPlanId={deletingPlanId}
+        actionError={planActionError}
+        exercises={exercises}
+        exercisesLoading={exercisesLoading}
+        exercisesError={exercisesError}
+        categories={planCategories}
+      />
 
       {/* Active workout modal */}
       {activeWorkout && (
@@ -342,11 +330,7 @@ const Workout = () => {
             aria-labelledby="workout-session-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <button
-              className="modal-close"
-              onClick={() => setActiveWorkout(null)}
-              aria-label="Close workout"
-            >
+            <button className="modal-close" onClick={() => setActiveWorkout(null)} aria-label="Close workout">
               ×
             </button>
 
@@ -355,48 +339,36 @@ const Workout = () => {
               {activeWorkout.name}
             </h2>
             <p className="muted">
-              Exercises completed: {completedExercises.length} of{" "}
-              {activeWorkout.items.length}
+              Exercises completed: {completedExercises.length} of {activeItems.length}
             </p>
 
             <div className="progress stat-label">
-              <div
-                style={{
-                  width: `${
-                    (completedExercises.length / activeWorkout.items.length) * 100
-                  }%`,
-                }}
-              />
+              <div style={{ width: `${progressPercent}%` }} />
             </div>
 
             <div>
-              {activeWorkout.items.map((item, index) => {
+              {activeItems.map((item, index) => {
                 const completed = completedExercises.includes(index);
 
                 return (
                   <label
-                    className={`workout-session-row ${completed ? "completed" : ""}`}
-                    key={item.name}
+                    className={`workout-session-row ${completed ? 'completed' : ''}`}
+                    key={item.exerciseId ?? `${item.name}-${index}`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={completed}
-                      onChange={() => toggleExercise(index)}
-                    />
+                    <input type="checkbox" checked={completed} onChange={() => toggleExercise(index)} />
                     <span className="grow">
                       <strong>{item.name}</strong>
-                      <small className="muted block">{item.muscle}</small>
+                      <small className="muted block">{item.muscleGroup}</small>
                     </span>
-                    <span className="muted">{item.sets}</span>
+                    <span className="muted">
+                      {item.sets} × {item.reps}
+                    </span>
                   </label>
                 );
               })}
             </div>
 
-            <button
-              className="btn btn-primary btn-block stat-label"
-              onClick={finishWorkout}
-            >
+            <button className="btn btn-primary btn-block stat-label" onClick={finishWorkout}>
               Finish session
             </button>
           </section>

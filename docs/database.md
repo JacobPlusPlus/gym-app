@@ -1,7 +1,8 @@
 # Database design
 
 GymApp uses PostgreSQL for account and workout data. The schema and initial exercise catalog
-are defined in `db/` and run when a new Docker database volume is initialized.
+are defined in `db/` and run when a new Docker database volume is initialized. The backend
+migrates the plans schema and loads the shared workout presets on startup.
 
 The schema has 7 tables.
 
@@ -49,13 +50,19 @@ same ids, so the frontend and the database point at the same exercise.
 | difficulty | varchar(20) | Beginner / Intermediate / Advanced |
 
 ### plans
-One row = one card in the Workout tab (Day 1, Day 2, Day 4...). Belongs to a user.
+One row = one card in the Workout tab. A plan with a null `user_id` is a shared preset;
+a non-null `user_id` identifies a user's private plan.
 
 | column | type | notes |
 |---|---|---|
 | id | serial | PK |
-| user_id | integer | FK -> users, cascade delete |
-| name | varchar(50) | |
+| user_id | integer, nullable | FK -> users, cascade delete; null for shared presets |
+| name | varchar(100) | |
+| slug | varchar(80), nullable | stable preset identifier; unique only among shared presets |
+| subtitle | varchar(120) | |
+| category | varchar(40) | used by Workout filters |
+| difficulty | varchar(20) | Beginner / Intermediate / Advanced |
+| duration_min | integer | estimated duration in minutes |
 | created_at | timestamp | |
 
 ### plan_exercises
@@ -99,7 +106,7 @@ Every single set done in a workout. The Raport tab is built from this table
 
 ## Relations
 
-- user has many plans and many workouts
+- user has many private plans and workouts; shared presets have no owner
 - user has many authentication sessions
 - plan has many plan_exercises
 - exercise can be in many plan_exercises and many workout_sets
@@ -110,7 +117,7 @@ Every single set done in a workout. The Raport tab is built from this table
 
 ```mermaid
 erDiagram
-    users ||--o{ plans : "has"
+    users o|--o{ plans : "owns"
     users ||--o{ workouts : "does"
     users ||--o{ auth_sessions : "signs in with"
     plans ||--o{ plan_exercises : "contains"
@@ -145,8 +152,13 @@ erDiagram
     }
     plans {
         int id PK
-        int user_id FK
+        int user_id FK "nullable for presets"
         varchar name
+        varchar slug UK
+        varchar subtitle
+        varchar category
+        varchar difficulty
+        int duration_min
         timestamp created_at
     }
     plan_exercises {
@@ -177,11 +189,15 @@ erDiagram
 
 ## How the tabs use it
 
-- **Workout** - reads `plans` + `plan_exercises` (joined with `exercises` for the names)
+- **Workout** - reads shared presets through `GET /api/plans`.
+  Plan exercises are joined with `exercises` for their names and muscle groups. The API also returns
+  the signed-in user's plans and supports creating and deleting their own plans. Presets have no
+  owner and private plans have no slug. Deleting a plan cascades to its `plan_exercises`; linked
+  workouts are retained with `plan_id` set to `NULL`.
 - **Excersises** - reads `exercises`, filter by `muscle_group` / `equipment`
 - **Raport** - sums `workout_sets` (reps * weight_kg) per workout / per week
 - **Profile** - reads and updates `users`
 
-New database volumes seed only the shared exercise catalog; no demo user or sample workout history is created.
-The backend creates `auth_sessions` on startup if it is missing, so an existing PostgreSQL volume can use
-authentication without resetting or deleting its data.
+New database volumes seed the shared exercise catalog; the backend loads 12 shared workout presets
+on startup. No demo user or sample workout history is created. The backend creates `auth_sessions`
+if missing and migrates `plans` without resetting or deleting an existing PostgreSQL volume.
