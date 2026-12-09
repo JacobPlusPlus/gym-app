@@ -1,33 +1,11 @@
 import { Router } from 'express'
 import pool from '../db.js'
-import { createSessionToken, hashPassword, hashSessionToken, verifyPassword } from '../auth/crypto.js'
-import requireAuth from '../auth/requireAuth.js'
+import { hashPassword, verifyPassword } from '../auth/crypto.js'
+import requireAuth, { userFields } from '../auth/requireAuth.js'
+import { setSession, clearSession } from '../auth/session.js'
 
 const router = Router()
-const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-const userFields = `
-  id,
-  username,
-  email,
-  weight_kg::float8 AS "weightKg",
-  height_cm AS "heightCm",
-  created_at AS "createdAt"
-`
-
-async function createSession(client, userId) {
-  const token = createSessionToken()
-  const tokenHash = hashSessionToken(token)
-  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS)
-
-  await client.query('DELETE FROM auth_sessions WHERE expires_at <= NOW()')
-  await client.query(
-    'INSERT INTO auth_sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)',
-    [userId, tokenHash, expiresAt],
-  )
-  return token
-}
 
 function isValidCredentials(username, email, password) {
   return (
@@ -55,28 +33,22 @@ router.post('/register', async (req, res) => {
     })
   }
 
-  const client = await pool.connect()
   try {
     const passwordHash = await hashPassword(password)
-    await client.query('BEGIN')
-    const { rows } = await client.query(
+    const { rows } = await pool.query(
       `INSERT INTO users (username, email, password_hash)
        VALUES ($1, $2, $3)
        RETURNING ${userFields}`,
       [normalizedUsername, normalizedEmail, passwordHash],
     )
-    const token = await createSession(client, rows[0].id)
-    await client.query('COMMIT')
-    res.status(201).json({ user: rows[0], token })
+    setSession(res, rows[0].id)
+    return res.status(201).json({ user: rows[0] })
   } catch (error) {
-    await client.query('ROLLBACK')
     if (error.code === '23505') {
       return res.status(409).json({ error: 'Username or email is already in use' })
     }
     console.error(error)
     res.status(500).json({ error: 'Could not create account' })
-  } finally {
-    client.release()
   }
 })
 
@@ -106,19 +78,9 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Email or password is incorrect' })
     }
 
-    const client = await pool.connect()
-    try {
-      await client.query('BEGIN')
-      const token = await createSession(client, user.id)
-      await client.query('COMMIT')
-      delete user.passwordHash
-      res.json({ user, token })
-    } catch (error) {
-      await client.query('ROLLBACK')
-      throw error
-    } finally {
-      client.release()
-    }
+    const { passwordHash, ...publicUser } = user
+    setSession(res, user.id)
+    return res.json({ success: true, user: publicUser })
   } catch (error) {
     console.error(error)
     res.status(500).json({ error: 'Could not sign in' })
@@ -186,6 +148,7 @@ router.patch('/me', requireAuth, async (req, res) => {
        RETURNING ${userFields}`,
       [username.trim(), email, weightKg, heightCm, req.user.id],
     )
+    if (!rows[0]) return res.sendStatus(401)
     res.json({ user: rows[0] })
   } catch (error) {
     if (error.code === '23505') {
@@ -197,14 +160,9 @@ router.patch('/me', requireAuth, async (req, res) => {
 })
 
 // POST /api/auth/logout
-router.post('/logout', requireAuth, async (req, res) => {
-  try {
-    await pool.query('DELETE FROM auth_sessions WHERE token_hash = $1', [req.sessionTokenHash])
-    res.status(204).end()
-  } catch (error) {
-    console.error(error)
-    res.status(500).json({ error: 'Could not end session' })
-  }
+router.post('/logout', (req, res) => {
+  clearSession(res)
+  return res.json({ success: true })
 })
 
 export default router
