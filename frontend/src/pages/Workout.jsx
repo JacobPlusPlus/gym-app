@@ -316,9 +316,13 @@ const startWorkout = async (workout) => {
     closePlanModal();
 
     setActiveWorkout({
-      ...workout,
-      workoutId: session.id,
+  ...workout,
+  workoutId: session.id,
     });
+
+    setCompletedExercises([]);
+    setIsWorkoutModalOpen(true);
+    setActiveWorkoutWarning('');
 
     setCompletedExercises([]);
   } catch (error) {
