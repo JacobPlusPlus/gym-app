@@ -6,6 +6,7 @@ import './styles/dashboard-reports.css'
 import './styles/settings.css'
 import './styles/login.css'
 import './styles/utilities.css'
+import './styles/exercises.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(
