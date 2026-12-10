@@ -53,6 +53,8 @@ Endpointy są podzielone na osobne moduły znajdujące się w katalogu `src/rout
 Aktualnie dostępne moduły:
 
 - **exercises.js** – pobieranie listy ćwiczeń z bazy danych.
+- **plans.js** – pobieranie planów użytkownika wraz z zaplanowanymi ćwiczeniami.
+- **workouts.js** – walidacja i transakcyjny zapis ukończonego treningu oraz serii.
 - **reports.js** – pobieranie podsumowania treningów, ostatnich sesji, aktywności tygodniowej i rekordów ćwiczeń.
 
 Każdy moduł korzysta z Express Router i udostępnia swoje endpointy pod odpowiednim prefiksem `/api`.
@@ -104,6 +106,7 @@ Serwer posiada również wspólne middleware obsługujące nieprzechwycone błę
 Backend udostępnia obecnie:
 
 - pobieranie ćwiczeń z tabeli `exercises`,
+- pobieranie planów użytkownika i zapis wykonanych treningów oraz serii,
 - pobieranie danych statystycznych na podstawie zapisanych treningów,
 - zestawienie ostatnich treningów,
 - zestawienie aktywności tygodniowej,

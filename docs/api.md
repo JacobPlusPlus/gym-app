@@ -21,6 +21,8 @@ Endpointy są dostępne pod prefiksem `/api`.
 | Metoda | Endpoint         | Opis                                  |
 | ------ | ---------------- | ------------------------------------- |
 | GET    | `/api/exercises` | Pobiera listę ćwiczeń                 |
+| GET    | `/api/plans`     | Pobiera plany treningowe z ćwiczeniami |
+| POST   | `/api/workouts`  | Zapisuje ukończony trening i jego serie |
 | GET    | `/api/reports`   | Pobiera dane do raportów treningowych |
 
 ## 3. Ćwiczenia
@@ -65,7 +67,68 @@ Każdy element zawiera:
 }
 ```
 
-## 4. Raporty treningowe
+## 4. Plany treningowe
+
+### GET `/api/plans`
+
+Zwraca plany użytkownika demo (`user_id = 1`) wraz z ćwiczeniami, liczbą planowanych serii i powtórzeń.
+
+**Przykładowa odpowiedź – 200 OK:**
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Day 1",
+    "exercises": [
+      {
+        "id": 3,
+        "name": "Barbell Bench Press",
+        "muscleGroup": "Chest",
+        "sets": 4,
+        "reps": 8
+      }
+    ]
+  }
+]
+```
+
+## 5. Zapisywanie wykonanego treningu
+
+### POST `/api/workouts`
+
+Zapisuje trening w tabeli `workouts` i każdą wykonaną serię w `workout_sets`. Plan musi należeć do użytkownika demo, a ćwiczenia muszą być częścią wybranego planu. Zapis treningu i serii jest transakcyjny.
+
+**Przykładowe żądanie:**
+
+```json
+{
+  "planId": 1,
+  "workoutDate": "2026-12-10",
+  "durationMin": 58,
+  "exercises": [
+    {
+      "exerciseId": 3,
+      "sets": [
+        { "reps": 8, "weightKg": 70 },
+        { "reps": 7, "weightKg": 70 }
+      ]
+    }
+  ]
+}
+```
+
+`workoutDate` musi być datą w formacie `YYYY-MM-DD`; `durationMin` liczbą całkowitą od 1 do 1440. Każde ćwiczenie musi zawierać co najmniej jedną serię, a seria dodatnią liczbę powtórzeń i ciężar od 0 do 999.99 kg.
+
+**Odpowiedź – 201 Created:**
+
+```json
+{ "id": 4 }
+```
+
+**Błędy:** `400 Bad Request` dla nieprawidłowych danych lub ćwiczeń spoza planu, `404 Not Found` gdy plan nie istnieje lub nie należy do użytkownika, `500 Internal Server Error` gdy zapis się nie powiedzie.
+
+## 6. Raporty treningowe
 
 ### GET `/api/reports`
 
@@ -163,18 +226,21 @@ Przykład przedstawia strukturę odpowiedzi. Wartości są przykładowe.
 }
 ```
 
-## 5. Obsługa błędów
+## 7. Obsługa błędów
 
 API wykorzystuje standardowe kody statusu HTTP:
 
 | Kod                         | Znaczenie                                                       |
 | --------------------------- | --------------------------------------------------------------- |
 | `200 OK`                    | Żądanie zakończone powodzeniem                                  |
+| `201 Created`               | Trening został zapisany                                         |
+| `400 Bad Request`           | Przekazane dane treningu są nieprawidłowe                       |
+| `404 Not Found`             | Wybrany plan nie istnieje lub nie należy do użytkownika         |
 | `500 Internal Server Error` | Błąd podczas przetwarzania żądania lub pobierania danych z bazy |
 
 W przypadku błędu backend zwraca odpowiedź JSON zawierającą pole `error` z opisem problemu.
 
-## 6. Komunikacja z frontendem
+## 8. Komunikacja z frontendem
 
 Frontend korzysta z endpointów API za pomocą żądań `fetch()`.
 
@@ -194,12 +260,12 @@ if (!response.ok) {
 const exercises = await response.json();
 ```
 
-## 7. Aktualne ograniczenia API
+## 9. Aktualne ograniczenia API
 
-- API udostępnia obecnie wyłącznie żądania GET.
+- API udostępnia żądania GET oraz zapis ukończonego treningu przez POST `/api/workouts`.
 - Nie zaimplementowano jeszcze uwierzytelniania użytkowników.
-- Endpoint raportów korzysta ze stałego identyfikatora użytkownika `USER_ID = 1`.
-- API nie udostępnia obecnie endpointów do tworzenia, edycji ani usuwania danych.
+- Endpointy planów, treningów i raportów korzystają ze stałego identyfikatora użytkownika `USER_ID = 1`.
+- Edycja i usuwanie treningów nie są dostępne.
 
 ---
 
@@ -220,6 +286,8 @@ All endpoints use the `/api` prefix.
 | Method | Endpoint         | Description                   |
 | ------ | ---------------- | ----------------------------- |
 | GET    | `/api/exercises` | Retrieves the exercise list   |
+| GET    | `/api/plans`     | Retrieves workout plans and their exercises |
+| POST   | `/api/workouts`  | Saves a completed workout and its sets |
 | GET    | `/api/reports`   | Retrieves workout report data |
 
 ## 3. Exercises
@@ -264,7 +332,68 @@ Each item contains:
 }
 ```
 
-## 4. Workout Reports
+## 4. Workout Plans
+
+### GET `/api/plans`
+
+Returns the demo user's plans (`user_id = 1`) with exercises and their planned set and repetition counts.
+
+**Example response – 200 OK:**
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Day 1",
+    "exercises": [
+      {
+        "id": 3,
+        "name": "Barbell Bench Press",
+        "muscleGroup": "Chest",
+        "sets": 4,
+        "reps": 8
+      }
+    ]
+  }
+]
+```
+
+## 5. Saving a Completed Workout
+
+### POST `/api/workouts`
+
+Saves a workout in `workouts` and each completed set in `workout_sets`. The selected plan must belong to the demo user, and each exercise must be included in that plan. The workout and its sets are saved in one transaction.
+
+**Example request:**
+
+```json
+{
+  "planId": 1,
+  "workoutDate": "2026-12-10",
+  "durationMin": 58,
+  "exercises": [
+    {
+      "exerciseId": 3,
+      "sets": [
+        { "reps": 8, "weightKg": 70 },
+        { "reps": 7, "weightKg": 70 }
+      ]
+    }
+  ]
+}
+```
+
+`workoutDate` must be a valid `YYYY-MM-DD` date; `durationMin` must be an integer from 1 to 1440. Each exercise must include at least one set. Each set must have a positive repetition count and a weight from 0 to 999.99 kg.
+
+**Response – 201 Created:**
+
+```json
+{ "id": 4 }
+```
+
+**Errors:** `400 Bad Request` for invalid data or exercises not in the plan, `404 Not Found` if the plan does not exist or is not owned by the user, and `500 Internal Server Error` if saving fails.
+
+## 6. Workout Reports
 
 ### GET `/api/reports`
 
@@ -362,18 +491,21 @@ The example shows the response structure. The values are illustrative.
 }
 ```
 
-## 5. Error Handling
+## 7. Error Handling
 
 The API uses standard HTTP status codes:
 
 | Code                        | Description                                                                |
 | --------------------------- | -------------------------------------------------------------------------- |
 | `200 OK`                    | Request completed successfully                                             |
+| `201 Created`               | Workout was saved                                                          |
+| `400 Bad Request`           | Workout data is invalid                                                    |
+| `404 Not Found`             | Selected plan does not exist or is not owned by the user                   |
 | `500 Internal Server Error` | An error occurred while processing the request or retrieving database data |
 
 When an error occurs, the backend returns a JSON response containing an `error` field with a description.
 
-## 6. Frontend Communication
+## 8. Frontend Communication
 
 The frontend accesses API endpoints using `fetch()` requests.
 
@@ -393,9 +525,9 @@ if (!response.ok) {
 const exercises = await response.json();
 ```
 
-## 7. Current API Limitations
+## 9. Current API Limitations
 
-- The API currently supports GET requests only.
+- The API supports GET requests and saving a completed workout through POST `/api/workouts`.
 - User authentication has not been implemented.
-- The reports endpoint uses a fixed user identifier: `USER_ID = 1`.
-- There are currently no endpoints for creating, updating or deleting data.
+- The plans, workouts and reports endpoints use the fixed user identifier `USER_ID = 1`.
+- Workouts cannot currently be edited or deleted.
