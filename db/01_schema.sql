@@ -83,3 +83,16 @@ CREATE TABLE workout_sets (
     reps        INTEGER NOT NULL CHECK (reps > 0),
     weight_kg   NUMERIC(5,2) NOT NULL DEFAULT 0
 );
+
+ALTER TABLE workouts
+ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'active'
+    CHECK (status IN ('active', 'completed', 'cancelled'));
+
+ALTER TABLE workouts
+ADD COLUMN started_at TIMESTAMP NOT NULL DEFAULT NOW();
+
+ALTER TABLE workouts
+ADD COLUMN finished_at TIMESTAMP;
+
+CREATE INDEX workouts_user_status_idx
+ON workouts(user_id, status);

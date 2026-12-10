@@ -109,4 +109,31 @@ export async function initializePlansSchemaAndPresets() {
   }
 }
 
+export async function initializeWorkoutsSchema() {
+  await pool.query(`
+    ALTER TABLE workouts
+      ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'completed',
+      ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS finished_at TIMESTAMPTZ;
+
+    UPDATE workouts
+    SET started_at = workout_date::timestamp
+    WHERE started_at IS NULL;
+
+    ALTER TABLE workouts
+      ALTER COLUMN started_at SET DEFAULT NOW(),
+      ALTER COLUMN started_at SET NOT NULL;
+
+    CREATE INDEX IF NOT EXISTS workouts_user_id_idx
+      ON workouts (user_id);
+
+    CREATE INDEX IF NOT EXISTS workout_sets_workout_id_idx
+      ON workout_sets (workout_id);
+
+    CREATE UNIQUE INDEX IF NOT EXISTS workouts_one_active_per_user_idx
+      ON workouts (user_id)
+      WHERE status = 'active';
+  `);
+}
+
 export default pool
