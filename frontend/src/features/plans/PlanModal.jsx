@@ -53,6 +53,7 @@ const PlanModalContent = ({
   onEdit,
   onDelete,
   onStart,
+  warning = '',
   isSaving = false,
   deletingPlanId = null,
   actionError = '',
@@ -296,6 +297,12 @@ const PlanModalContent = ({
         {actionError && (
           <p className="pm-error" role="alert">
             {actionError}
+          </p>
+        )}
+
+        {warning && (
+          <p className="pm-error" role="alert">
+            {warning}
           </p>
         )}
         {picking ? (
