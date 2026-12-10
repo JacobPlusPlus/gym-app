@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
+import cookieParser from 'cookie-parser'
 import express from 'express'
 import { afterEach, describe, it } from 'node:test'
 import pool from '../src/db.js'
-import { createSessionToken } from '../src/auth/crypto.js'
+import { setSession } from '../src/auth/session.js'
 import plansRouter from '../src/routes/plans.js'
 import { validateWorkoutPlan } from '../src/plans/validation.js'
 
@@ -21,6 +22,7 @@ async function withPlansApi({ query, connect }, callback) {
 
   const app = express()
   app.use(express.json())
+  app.use(cookieParser())
   app.use('/api/plans', plansRouter)
   const server = createServer(app)
 
@@ -36,9 +38,16 @@ async function withPlansApi({ query, connect }, callback) {
   }
 }
 
+// a real session cookie for user 42, made by the app's own setSession()
+function sessionCookie(userId = 42) {
+  let token
+  setSession({ cookie: (_name, value) => { token = value } }, userId)
+  return `session=${token}`
+}
+
 function authenticatedQuery(planQuery) {
   return async (sql, values) => {
-    if (sql.includes('FROM auth_sessions')) {
+    if (sql.includes('FROM users WHERE id')) {
       return {
         rows: [{
           id: 42,
@@ -143,9 +152,9 @@ describe('workout plans API', () => {
         },
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const response = await fetch(`${baseUrl}/api/plans`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Cookie: cookie },
         })
 
         assert.equal(response.status, 200)
@@ -200,11 +209,11 @@ describe('workout plans API', () => {
         }),
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const response = await fetch(`${baseUrl}/api/plans`, {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${token}`,
+            Cookie: cookie,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({ ...validPlan, userId: 999 }),
@@ -267,12 +276,12 @@ describe('workout plans API', () => {
         }),
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const updatedPlan = { ...validPlan, name: 'Updated Upper Body', userId: 999 }
         const response = await fetch(`${baseUrl}/api/plans/7`, {
           method: 'PUT',
           headers: {
-            Authorization: `Bearer ${token}`,
+            Cookie: cookie,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(updatedPlan),
@@ -316,14 +325,14 @@ describe('workout plans API', () => {
         }),
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const responses = []
 
         for (const planId of [1, 999]) {
           const response = await fetch(`${baseUrl}/api/plans/${planId}`, {
             method: 'PUT',
             headers: {
-              Authorization: `Bearer ${token}`,
+              Cookie: cookie,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify(validPlan),
@@ -353,11 +362,11 @@ describe('workout plans API', () => {
         },
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const response = await fetch(`${baseUrl}/api/plans/7`, {
           method: 'PUT',
           headers: {
-            Authorization: `Bearer ${token}`,
+            Cookie: cookie,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
@@ -389,11 +398,11 @@ describe('workout plans API', () => {
         }),
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const response = await fetch(`${baseUrl}/api/plans/7`, {
           method: 'PUT',
           headers: {
-            Authorization: `Bearer ${token}`,
+            Cookie: cookie,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(validPlan),
@@ -437,11 +446,11 @@ describe('workout plans API', () => {
         }),
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const response = await fetch(`${baseUrl}/api/plans/7`, {
           method: 'PUT',
           headers: {
-            Authorization: `Bearer ${token}`,
+            Cookie: cookie,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(validPlan),
@@ -468,11 +477,11 @@ describe('workout plans API', () => {
         },
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const response = await fetch(`${baseUrl}/api/plans`, {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${token}`,
+            Cookie: cookie,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
@@ -503,11 +512,11 @@ describe('workout plans API', () => {
         }),
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const response = await fetch(`${baseUrl}/api/plans`, {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${token}`,
+            Cookie: cookie,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(validPlan),
@@ -551,11 +560,11 @@ describe('workout plans API', () => {
         }),
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const response = await fetch(`${baseUrl}/api/plans`, {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${token}`,
+            Cookie: cookie,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(validPlan),
@@ -584,10 +593,10 @@ describe('workout plans API', () => {
         },
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         const response = await fetch(`${baseUrl}/api/plans/7`, {
           method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Cookie: cookie },
         })
 
         assert.equal(response.status, 204)
@@ -606,12 +615,12 @@ describe('workout plans API', () => {
         },
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
 
         for (const planId of [1, 999]) {
           const response = await fetch(`${baseUrl}/api/plans/${planId}`, {
             method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` },
+            headers: { Cookie: cookie },
           })
 
           assert.equal(response.status, 404)
@@ -635,17 +644,17 @@ describe('workout plans API', () => {
         },
       },
       async (baseUrl) => {
-        const token = createSessionToken()
+        const cookie = sessionCookie()
         for (const planId of ['not-a-number', '1e2', '0x1', '0']) {
           const response = await fetch(`${baseUrl}/api/plans/${planId}`, {
             method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` },
+            headers: { Cookie: cookie },
           })
           assert.equal(response.status, 400)
           const updateResponse = await fetch(`${baseUrl}/api/plans/${planId}`, {
             method: 'PUT',
             headers: {
-              Authorization: `Bearer ${token}`,
+              Cookie: cookie,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify(validPlan),

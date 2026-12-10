@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createSessionToken, hashPassword, hashSessionToken, verifyPassword } from '../src/auth/crypto.js'
+import { hashPassword, hashSessionToken, verifyPassword } from '../src/auth/crypto.js'
 
 describe('authentication cryptography', () => {
   it('stores a password as a salted hash and verifies only the original password', async () => {
@@ -17,13 +17,10 @@ describe('authentication cryptography', () => {
     assert.equal(await verifyPassword('password', 'not-a-hash'), false)
   })
 
-  it('creates opaque session tokens and deterministic token hashes', () => {
-    const firstToken = createSessionToken()
-    const secondToken = createSessionToken()
+  it('creates deterministic token hashes', () => {
+    const token = 'example-session-token'
 
-    assert.match(firstToken, /^[\w-]{43}$/)
-    assert.notEqual(firstToken, secondToken)
-    assert.equal(hashSessionToken(firstToken), hashSessionToken(firstToken))
-    assert.notEqual(hashSessionToken(firstToken), firstToken)
+    assert.equal(hashSessionToken(token), hashSessionToken(token))
+    assert.notEqual(hashSessionToken(token), token)
   })
 })

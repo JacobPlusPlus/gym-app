@@ -14,6 +14,9 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    env:
+      # only signs test cookies inside CI, not a real secret
+      JWT_SECRET: ci-test-secret-not-used-anywhere-else-000
     defaults:
       run:
         working-directory: backend
