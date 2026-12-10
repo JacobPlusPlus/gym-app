@@ -10,11 +10,13 @@ import feedbackRouter from './routes/feedback.js'
 import plansRouter from './routes/plans.js'
 import reportsRouter from './routes/reports.js'
 import workoutsRouter from './routes/workouts.js'
+import cookieParser from "cookie-parser";
 
 const app = express()
 
 app.use(cors({ origin: 'https://localhost:5173' }))
 app.use(express.json())
+app.use(cookieParser());
 
 app.use('/api/auth', authRouter)
 app.use('/api/exercises', exercisesRouter)
