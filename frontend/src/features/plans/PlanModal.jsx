@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import Modal from '../../components/modal/Modal';
 import ExerciseDetails from '../exercises/ExerciseDetails';
-import ExercisePicker, { ALL_MUSCLES, getMuscleGroup } from './ExercisePicker';
+import ExercisePicker from './ExercisePicker';
 import PlanFormFields from './PlanFormFields';
-import { LEVELS } from './planConstants';
+import { ALL_MUSCLES, LEVELS, getMuscleGroup } from './planConstants';
 import { MAX_SETS, PlanItemsEditor, PlanItemsView } from './PlanItemsSection';
 import './PlanModal.css';
 
