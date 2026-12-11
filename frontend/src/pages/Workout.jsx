@@ -21,7 +21,6 @@ const Workout = () => {
   const [activeWorkout, setActiveWorkout] = useState(null);
   const [isWorkoutModalOpen, setIsWorkoutModalOpen] = useState(false);
   const [completedExercises, setCompletedExercises] = useState([]);
-  const [activeWorkoutLoading, setActiveWorkoutLoading] = useState(true);
   const [activeWorkoutError, setActiveWorkoutError] = useState('');
   const [activeWorkoutWarning, setActiveWorkoutWarning] = useState('');
 
@@ -83,11 +82,6 @@ const Workout = () => {
       if (!controller.signal.aborted) {
         setActiveWorkoutError(error.message);
       }
-    })
-    .finally(() => {
-      if (!controller.signal.aborted) {
-        setActiveWorkoutLoading(false);
-      }
     });
 
   return () => controller.abort();
@@ -125,11 +119,6 @@ const Workout = () => {
     .catch((error) => {
       if (!controller.signal.aborted) {
         setActiveWorkoutError(error.message);
-      }
-    })
-    .finally(() => {
-      if (!controller.signal.aborted) {
-        setActiveWorkoutLoading(false);
       }
     });
 
@@ -431,6 +420,18 @@ const startWorkout = async (workout) => {
       {plansError && (
         <div className="dashboard-notice card-subtitle" role="alert">
           Could not load workout plans: {plansError}
+        </div>
+      )}
+
+      {activeWorkoutError && (
+        <div className="dashboard-notice card-subtitle" role="alert">
+          Could not load your active workout: {activeWorkoutError}
+        </div>
+      )}
+
+      {workoutError && (
+        <div className="dashboard-notice card-subtitle" role="alert">
+          {workoutError}
         </div>
       )}
 

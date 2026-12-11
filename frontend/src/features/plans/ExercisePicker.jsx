@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { ExerciseThumb } from './PlanItemsSection';
-
-const ALL_MUSCLES = 'All muscles';
-const getMuscleGroup = (exercise) => exercise.muscleGroup || exercise.muscle_group || 'General';
+import { ALL_MUSCLES, getMuscleGroup } from './planConstants';
 
 const ExercisePicker = ({
   exercises,
@@ -130,5 +128,4 @@ const ExercisePicker = ({
   );
 };
 
-export { ALL_MUSCLES, getMuscleGroup };
 export default ExercisePicker;
