@@ -1,6 +1,6 @@
 # Gym App
 
-[Polski](#polski) | [English](#english)
+[Polski](#polski) | [English](#english) kuba
 
 ---
 
