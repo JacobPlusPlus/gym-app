@@ -82,25 +82,24 @@ const ActiveWorkout = ({
   }, [paused, onPauseChange]);
 
   useEffect(() => {
-    if (!workout) return;
-    setState(initState(workout));
-    setOpenIndex(0);
-    setView('list');
-    setConfirmingFinish(false);
-    setFinishedSnapshot(null);
-  }, [workoutId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
     if (workoutId != null && !finishedSnapshot) {
       writeStored(workoutId, state);
     }
   }, [workoutId, state, finishedSnapshot]);
 
   useEffect(() => {
-    if (!paused && restEndsAt && now >= restEndsAt) {
-      setState((previous) => ({ ...previous, restEndsAt: null }));
-    }
-  }, [now, restEndsAt, paused]);
+    if (paused || !restEndsAt) return undefined;
+
+    const timeout = setTimeout(() => {
+      setState((previous) =>
+        previous.restEndsAt === restEndsAt && previous.pausedAt == null
+          ? { ...previous, restEndsAt: null }
+          : previous,
+      );
+    }, Math.max(0, restEndsAt - Date.now()));
+
+    return () => clearTimeout(timeout);
+  }, [paused, restEndsAt]);
 
   useEffect(() => {
     if (!isPicking || detail) return undefined;
