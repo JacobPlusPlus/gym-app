@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/useAuth';
 import PageBanner from '../components/banner/PageBanner';
 import FilterPanel from '../components/filters/FilterPanel';
@@ -7,6 +7,9 @@ import ActionButton from '../components/button/ActionButton';
 import '../styles/Workout.css';
 import WorkoutCard from '../components/cards/WorkoutCard';
 import PlanModal from '../features/plans/PlanModal';
+import ActiveWorkout from '../features/workouts/ActiveWorkout';
+import ActiveWorkoutBanner from '../features/workouts/ActiveWorkoutBanner';
+import { isDiscarded } from '../features/workouts/activeWorkoutStorage';
 
 const DIFFICULTIES = ['All levels', 'Beginner', 'Intermediate', 'Advanced'];
 
@@ -18,11 +21,15 @@ const Workout = () => {
   const [category, setCategory] = useState('All workouts');
   const [difficulty, setDifficulty] = useState('All levels');
   const [search, setSearch] = useState('');
+
   const [activeWorkout, setActiveWorkout] = useState(null);
   const [isWorkoutModalOpen, setIsWorkoutModalOpen] = useState(false);
-  const [completedExercises, setCompletedExercises] = useState([]);
+  const [isWorkoutCompleted, setIsWorkoutCompleted] = useState(false);
   const [activeWorkoutError, setActiveWorkoutError] = useState('');
   const [activeWorkoutWarning, setActiveWorkoutWarning] = useState('');
+  const [workoutStarting, setWorkoutStarting] = useState(false);
+  const [workoutError, setWorkoutError] = useState('');
+  const [workoutPaused, setWorkoutPaused] = useState(false);
 
   const [planModal, setPlanModal] = useState({ open: false, mode: 'view', plan: null });
   const [exercises, setExercises] = useState([]);
@@ -31,6 +38,12 @@ const Workout = () => {
   const [planActionError, setPlanActionError] = useState('');
   const [planSaving, setPlanSaving] = useState(false);
   const [deletingPlanId, setDeletingPlanId] = useState(null);
+
+  /* Aktualna lista planów dla efektu aktywnego treningu – bez ponownego odpalania go przy każdej zmianie planów. */
+  const workoutsRef = useRef(workouts);
+  useEffect(() => {
+    workoutsRef.current = workouts;
+  }, [workouts]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,98 +60,48 @@ const Workout = () => {
     return () => controller.abort();
   }, [apiFetch]);
 
+  /* Wznawianie aktywnego treningu – po załadowaniu planów. */
   useEffect(() => {
-  if (plansLoading) return;
+    if (plansLoading) return undefined;
 
-  const controller = new AbortController();
+    const controller = new AbortController();
 
-  apiFetch('/api/workouts/active', {
-    signal: controller.signal,
-  })
-    .then((data) => {
-      if (controller.signal.aborted) return;
+    apiFetch('/api/workouts/active', { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
 
-      if (!data) {
-        setActiveWorkout(null);
-        return;
-      }
+        if (!data || !data.id || data.status === 'cancelled' || isDiscarded(data.id)) {
+          setActiveWorkout(null);
+          return;
+        }
 
-      const savedPlan = workouts.find(
-        (plan) => plan.id === data.planId
-      );
+        const savedPlan = workoutsRef.current.find((plan) => plan.id === data.planId);
 
-      setActiveWorkout({
-        ...(savedPlan || {}),
-        id: data.planId,
-        name: savedPlan?.name || data.planName || 'Workout',
-        items: savedPlan?.items || [],
-        workoutId: data.id,
-        startedAt: data.startedAt,
-        sets: data.sets || [],
-      });
-      setIsWorkoutModalOpen(true);
-    })
-    .catch((error) => {
-      if (!controller.signal.aborted) {
-        setActiveWorkoutError(error.message);
-      }
-    });
-
-  return () => controller.abort();
-}, [apiFetch, plansLoading, workouts]);
-
-  useEffect(() => {
-  const controller = new AbortController();
-
-  apiFetch('/api/workouts/active', {
-    signal: controller.signal,
-  })
-    .then((data) => {
-      if (controller.signal.aborted) return;
-
-      if (!data || !data.id) {
-        setActiveWorkout(null);
-        return;
-      }
-
-      setActiveWorkout({
-        id: data.planId,
-        name: data.name,
-        subtitle: data.subtitle,
-        category: data.category,
-        difficulty: data.difficulty,
-        durationMin: data.durationMin,
-        items: data.items || [],
-        workoutId: data.id,
+        setIsWorkoutCompleted(false);
+        setActiveWorkout({
+          ...(savedPlan || {}),
+          id: data.planId,
+          name: savedPlan?.name || data.name || data.planName || 'Workout',
+          items: savedPlan?.items || data.items || [],
+          workoutId: data.id,
+          startedAt: data.startedAt,
+          resumed: true,
+          sets: data.sets || [],
+        });
+        setIsWorkoutModalOpen(true);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setActiveWorkoutError(error.message);
       });
 
-      setCompletedExercises([]);
+    return () => controller.abort();
+  }, [apiFetch, plansLoading]);
 
-      setIsWorkoutModalOpen(true);
-    })
-    .catch((error) => {
-      if (!controller.signal.aborted) {
-        setActiveWorkoutError(error.message);
-      }
-    });
-
-  return () => controller.abort();
-}, [apiFetch]);
+  /* Exercises load once – przy otwarciu modala planu albo gdy trwa aktywny trening (zdjęcia i szczegóły). */
+  const hasActiveWorkout = Boolean(activeWorkout);
 
   useEffect(() => {
-    if (!activeWorkout) return;
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setActiveWorkout(null);
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeWorkout]);
-
-  /* Exercises load once, when the plan modal is first opened. */
-  useEffect(() => {
-    if (!planModal.open || exercises.length > 0) return undefined;
+    if ((!planModal.open && !hasActiveWorkout) || exercises.length > 0) return undefined;
 
     const controller = new AbortController();
 
@@ -154,7 +117,7 @@ const Workout = () => {
       });
 
     return () => controller.abort();
-  }, [planModal.open, exercises.length, apiFetch]);
+  }, [planModal.open, hasActiveWorkout, exercises.length, apiFetch]);
 
   const categories = useMemo(
     () => ['All workouts', ...new Set(workouts.map((workout) => workout.category).filter(Boolean)), 'My Plans'],
@@ -237,9 +200,7 @@ const Workout = () => {
         body: JSON.stringify(data),
       });
       if (isEditing) {
-        setWorkouts((previous) =>
-          previous.map((workout) => (workout.id === savedPlan.id ? savedPlan : workout)),
-        );
+        setWorkouts((previous) => previous.map((workout) => (workout.id === savedPlan.id ? savedPlan : workout)));
         setPlanModal({ open: true, mode: 'view', plan: savedPlan });
       } else {
         setWorkouts((previous) => [savedPlan, ...previous]);
@@ -254,11 +215,7 @@ const Workout = () => {
 
   const handlePlanDelete = async (plan) => {
     if (plan.isPreset || !plan.id) return;
-    if (
-      !window.confirm(
-        `Permanently delete "${plan.name}"? Workout history will remain but lose this plan name.`,
-      )
-    ) {
+    if (!window.confirm(`Permanently delete "${plan.name}"? Workout history will remain but lose this plan name.`)) {
       return;
     }
 
@@ -275,87 +232,100 @@ const Workout = () => {
     }
   };
 
- const [workoutStarting, setWorkoutStarting] = useState(false);
-const [workoutError, setWorkoutError] = useState('');
+  const startWorkout = async (workout) => {
+    if (activeWorkout?.workoutId && !isWorkoutCompleted) {
+      setActiveWorkoutWarning(
+        `You already have an active workout: ${activeWorkout.name}. Finish or resume it before starting another one.`,
+      );
+      return;
+    }
 
-const startWorkout = async (workout) => {
-  if (activeWorkout?.workoutId) {
-    setActiveWorkoutWarning(
-      `You already have an active workout: ${activeWorkout.name}. Finish or resume it before starting another one.`
-    );
-    return;
-  }
+    if (!workout?.id || workoutStarting) return;
 
-  if (!workout?.id || workoutStarting) return;
-
-  setWorkoutStarting(true);
-  setWorkoutError('');
-
-  try {
-    const session = await apiFetch('/api/workouts', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        planId: workout.id,
-      }),
-    });
-
-    closePlanModal();
-
-    setActiveWorkout({
-  ...workout,
-  workoutId: session.id,
-    });
-
-    setCompletedExercises([]);
-    setIsWorkoutModalOpen(true);
-    setActiveWorkoutWarning('');
-
-    setCompletedExercises([]);
-  } catch (error) {
-    console.error('START WORKOUT ERROR:', error);
-    setWorkoutError(error.message);
-  } finally {
-    setWorkoutStarting(false);
-  }
-};
-
-  const toggleExercise = (index) => {
-    setCompletedExercises((previous) =>
-      previous.includes(index) ? previous.filter((item) => item !== index) : [...previous, index],
-    );
-  };
-
-  const finishWorkout = async () => {
-  const workoutId = activeWorkout?.workoutId;
-
-  if (!workoutId) {
-    setWorkoutError('Workout ID is missing.');
-    return;
-  }
-
-  try {
+    setWorkoutStarting(true);
     setWorkoutError('');
 
-    await apiFetch(`/api/workouts/${workoutId}/finish`, {
-      method: 'PATCH',
-    });
+    try {
+      const session = await apiFetch('/api/workouts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planId: workout.id }),
+      });
 
+      closePlanModal();
+
+      setIsWorkoutCompleted(false);
+      setWorkoutPaused(false);
+      setActiveWorkout({
+        ...workout,
+        workoutId: session.id,
+        startedAt: new Date().toISOString(),
+      });
+      setIsWorkoutModalOpen(true);
+      setActiveWorkoutWarning('');
+    } catch (error) {
+      console.error('START WORKOUT ERROR:', error);
+      setWorkoutError(error.message);
+    } finally {
+      setWorkoutStarting(false);
+    }
+  };
+
+  /* Zapisuje trening na backendzie; modal zostaje otwarty na ekranie podsumowania do czasu kliknięcia Done. */
+  const finishWorkout = async () => {
+    const workoutId = activeWorkout?.workoutId;
+
+    if (!workoutId) {
+      setWorkoutError('Workout ID is missing.');
+      return false;
+    }
+
+    try {
+      setWorkoutError('');
+      await apiFetch(`/api/workouts/${workoutId}/finish`, { method: 'PATCH' });
+      setIsWorkoutCompleted(true);
+      setWorkoutPaused(false);
+      setActiveWorkoutWarning('');
+      return true;
+    } catch (error) {
+      console.error('FINISH WORKOUT ERROR:', error);
+      setWorkoutError(error.message);
+      return false;
+    }
+  };
+
+  const completeWorkoutSummary = () => {
     setActiveWorkout(null);
-    setCompletedExercises([]);
     setIsWorkoutModalOpen(false);
+    setIsWorkoutCompleted(false);
+    setWorkoutPaused(false);
     setActiveWorkoutWarning('');
+  };
 
-  } catch (error) {
-    console.error('FINISH WORKOUT ERROR:', error);
-    setWorkoutError(error.message);
-  }
-};
+  /* Zakończenie bez zapisu – backend trwale usuwa sesję z bazy. */
+  const discardWorkout = async () => {
+    const workoutId = activeWorkout?.workoutId;
 
-  const activeItems = Array.isArray(activeWorkout?.items) ? activeWorkout.items : [];
-  const progressPercent = activeItems.length ? (completedExercises.length / activeItems.length) * 100 : 0;
+    if (!workoutId) {
+      setWorkoutError('Workout ID is missing.');
+      return false;
+    }
+
+    try {
+      setWorkoutError('');
+      await apiFetch(`/api/workouts/${workoutId}/cancel`, { method: 'PATCH' });
+      setActiveWorkout(null);
+      setIsWorkoutModalOpen(false);
+      setIsWorkoutCompleted(false);
+      setWorkoutPaused(false);
+      setActiveWorkoutWarning('');
+      return true;
+    } catch (error) {
+      console.error('DISCARD WORKOUT ERROR:', error);
+      setWorkoutError(error.message);
+      return false;
+    }
+  };
 
   return (
     <div className="page">
@@ -370,20 +340,13 @@ const startWorkout = async (workout) => {
         footerRight={plansLoading ? 'Loading plans…' : `${workouts.length} plans available`}
       />
 
-      {activeWorkout && !isWorkoutModalOpen && (
-      <div className="active-workout-banner">
-        <span>
-          Active workout: <strong>{activeWorkout.name}</strong>
-        </span>
-
-        <button
-          className="btn btn-primary"
-          onClick={() => setIsWorkoutModalOpen(true)}
-        >
-          Resume workout
-        </button>
-      </div>
-    )}
+      {activeWorkout && !isWorkoutModalOpen && !isWorkoutCompleted && (
+        <ActiveWorkoutBanner
+          workout={activeWorkout}
+          paused={workoutPaused}
+          onResume={() => setIsWorkoutModalOpen(true)}
+        />
+      )}
 
       <div className="section-heading">
         <div>
@@ -429,7 +392,7 @@ const startWorkout = async (workout) => {
         </div>
       )}
 
-      {workoutError && (
+      {workoutError && !isWorkoutModalOpen && (
         <div className="dashboard-notice card-subtitle" role="alert">
           {workoutError}
         </div>
@@ -491,68 +454,22 @@ const startWorkout = async (workout) => {
         categories={planCategories}
       />
 
-  {activeWorkout && !isWorkoutModalOpen && (
-    <button
-      className="btn btn-primary"
-      onClick={() => setIsWorkoutModalOpen(true)}
-    >
-      Resume workout: {activeWorkout.name}
-    </button>
-  )}
-
-      {/* Active workout modal */}
-      {activeWorkout && isWorkoutModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsWorkoutModalOpen(false)}>
-          <section
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="workout-session-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button className="modal-close" onClick={() => setIsWorkoutModalOpen(false)} aria-label="Close workout">
-              ×
-            </button>
-
-            <span className="eyebrow">Active workout</span>
-            <h2 id="workout-session-title" className="stat-label">
-              {activeWorkout.name}
-            </h2>
-            <p className="muted">
-              Exercises completed: {completedExercises.length} of {activeItems.length}
-            </p>
-
-            <div className="progress stat-label">
-              <div style={{ width: `${progressPercent}%` }} />
-            </div>
-
-            <div>
-              {activeItems.map((item, index) => {
-                const completed = completedExercises.includes(index);
-
-                return (
-                  <label
-                    className={`workout-session-row ${completed ? 'completed' : ''}`}
-                    key={item.exerciseId ?? `${item.name}-${index}`}
-                  >
-                    <input type="checkbox" checked={completed} onChange={() => toggleExercise(index)} />
-                    <span className="grow">
-                      <strong>{item.name}</strong>
-                      <small className="muted block">{item.muscleGroup}</small>
-                    </span>
-                    <span className="muted">
-                      {item.sets} × {item.reps}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-
-            <button className="btn btn-primary btn-block stat-label" onClick={finishWorkout}>
-              Finish session
-            </button>
-          </section>
-        </div>
+      {/* Active workout: stan serii i stoper zostają zachowane po zamknięciu modala */}
+      {activeWorkout && (
+        <ActiveWorkout
+          key={activeWorkout.workoutId}
+          open={isWorkoutModalOpen}
+          workout={activeWorkout}
+          exercises={exercises}
+          exercisesLoading={exercisesLoading}
+          exercisesError={exercisesError}
+          onClose={() => setIsWorkoutModalOpen(false)}
+          onFinish={finishWorkout}
+          onComplete={completeWorkoutSummary}
+          onDiscard={discardWorkout}
+          onPauseChange={setWorkoutPaused}
+          error={workoutError}
+        />
       )}
     </div>
   );
