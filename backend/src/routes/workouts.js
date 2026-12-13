@@ -1,38 +1,33 @@
-import { Router } from 'express'
-import pool from '../db.js'
-import requireAuth from '../auth/requireAuth.js'
+import { Router } from 'express';
+import pool from '../db.js';
+import requireAuth from '../auth/requireAuth.js';
 
-const router = Router()
+const router = Router();
 
-router.use(requireAuth)
+router.use(requireAuth);
 
 // Walidacja ID
 function parseId(value) {
-  if (!/^\d+$/.test(value)) return null
+  if (!/^\d+$/.test(value)) return null;
 
-  const id = Number(value)
+  const id = Number(value);
 
-  return Number.isInteger(id) && id > 0 && id <= 2147483647
-    ? id
-    : null
+  return Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : null;
 }
 
 // POST /api/workouts
 // Rozpoczęcie treningu
 router.post('/', async (req, res) => {
-  const { planId = null } = req.body ?? {}
+  const { planId = null } = req.body ?? {};
 
-  if (
-    planId !== null &&
-    (!Number.isInteger(planId) || planId <= 0)
-  ) {
-    return res.status(400).json({ error: 'Invalid plan ID' })
+  if (planId !== null && (!Number.isInteger(planId) || planId <= 0)) {
+    return res.status(400).json({ error: 'Invalid plan ID' });
   }
 
-  const client = await pool.connect()
+  const client = await pool.connect();
 
   try {
-    await client.query('BEGIN')
+    await client.query('BEGIN');
 
     // Sprawdzenie, czy plan istnieje i jest dostępny dla użytkownika
     if (planId !== null) {
@@ -42,11 +37,11 @@ router.post('/', async (req, res) => {
          WHERE id = $1
            AND (user_id IS NULL OR user_id = $2)`,
         [planId, req.user.id],
-      )
+      );
 
       if (rows.length === 0) {
-        await client.query('ROLLBACK')
-        return res.status(404).json({ error: 'Workout plan not found' })
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Workout plan not found' });
       }
     }
 
@@ -66,26 +61,26 @@ router.post('/', async (req, res) => {
         status,
         started_at AS "startedAt"`,
       [req.user.id, planId],
-    )
+    );
 
-    await client.query('COMMIT')
+    await client.query('COMMIT');
 
-    res.status(201).json(rows[0])
+    res.status(201).json(rows[0]);
   } catch (error) {
-    await client.query('ROLLBACK')
+    await client.query('ROLLBACK');
 
     if (error.code === '23505') {
       return res.status(409).json({
         error: 'You already have an active workout',
-      })
+      });
     }
 
-    console.error(error)
-    res.status(500).json({ error: 'Could not start workout' })
+    console.error(error);
+    res.status(500).json({ error: 'Could not start workout' });
   } finally {
-    client.release()
+    client.release();
   }
-})
+});
 
 // GET /api/workouts/active
 // Pobranie aktywnego treningu
@@ -105,13 +100,13 @@ router.get('/active', async (req, res) => {
         AND w.status = 'active'
       LIMIT 1`,
       [req.user.id],
-    )
+    );
 
     if (rows.length === 0) {
-      return res.json(null)
+      return res.json(null);
     }
 
-    const workout = rows[0]
+    const workout = rows[0];
 
     const { rows: sets } = await pool.query(
       `SELECT
@@ -126,23 +121,23 @@ router.get('/active', async (req, res) => {
       WHERE ws.workout_id = $1
       ORDER BY ws.id`,
       [workout.id],
-    )
+    );
 
     res.json({
       ...workout,
       sets,
-    })
+    });
   } catch (error) {
-    console.error(error)
-    res.status(500).json({ error: 'Could not load active workout' })
+    console.error(error);
+    res.status(500).json({ error: 'Could not load active workout' });
   }
-})
+});
 
 // POST /api/workouts/:id/sets
 // Dodanie wykonanej serii
 router.post('/:id/sets', async (req, res) => {
-  const workoutId = parseId(req.params.id)
-  const { exerciseId, reps, weightKg = 0 } = req.body ?? {}
+  const workoutId = parseId(req.params.id);
+  const { exerciseId, reps, weightKg = 0 } = req.body ?? {};
 
   if (
     workoutId === null ||
@@ -153,13 +148,13 @@ router.post('/:id/sets', async (req, res) => {
     !Number.isFinite(weightKg) ||
     weightKg < 0
   ) {
-    return res.status(400).json({ error: 'Invalid set data' })
+    return res.status(400).json({ error: 'Invalid set data' });
   }
 
-  const client = await pool.connect()
+  const client = await pool.connect();
 
   try {
-    await client.query('BEGIN')
+    await client.query('BEGIN');
 
     // Blokujemy trening na czas zapisu serii
     const { rows: workouts } = await client.query(
@@ -170,22 +165,19 @@ router.post('/:id/sets', async (req, res) => {
          AND status = 'active'
        FOR UPDATE`,
       [workoutId, req.user.id],
-    )
+    );
 
     if (workouts.length === 0) {
-      await client.query('ROLLBACK')
-      return res.status(404).json({ error: 'Active workout not found' })
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Active workout not found' });
     }
 
     // Sprawdzenie ćwiczenia
-    const { rows: exercises } = await client.query(
-      'SELECT id FROM exercises WHERE id = $1',
-      [exerciseId],
-    )
+    const { rows: exercises } = await client.query('SELECT id FROM exercises WHERE id = $1', [exerciseId]);
 
     if (exercises.length === 0) {
-      await client.query('ROLLBACK')
-      return res.status(404).json({ error: 'Exercise not found' })
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Exercise not found' });
     }
 
     // Automatyczne numerowanie serii dla danego ćwiczenia
@@ -194,9 +186,9 @@ router.post('/:id/sets', async (req, res) => {
        FROM workout_sets
        WHERE workout_id = $1 AND exercise_id = $2`,
       [workoutId, exerciseId],
-    )
+    );
 
-    const setNumber = numbers[0].setNumber
+    const setNumber = numbers[0].setNumber;
 
     const { rows } = await client.query(
       `INSERT INTO workout_sets (
@@ -214,27 +206,27 @@ router.post('/:id/sets', async (req, res) => {
         reps,
         weight_kg::float8 AS "weightKg"`,
       [workoutId, exerciseId, setNumber, reps, weightKg],
-    )
+    );
 
-    await client.query('COMMIT')
+    await client.query('COMMIT');
 
-    res.status(201).json(rows[0])
+    res.status(201).json(rows[0]);
   } catch (error) {
-    await client.query('ROLLBACK')
-    console.error(error)
-    res.status(500).json({ error: 'Could not save workout set' })
+    await client.query('ROLLBACK');
+    console.error(error);
+    res.status(500).json({ error: 'Could not save workout set' });
   } finally {
-    client.release()
+    client.release();
   }
-})
+});
 
 // PATCH /api/workouts/:id/finish
 // Zakończenie treningu
 router.patch('/:id/finish', async (req, res) => {
-  const workoutId = parseId(req.params.id)
+  const workoutId = parseId(req.params.id);
 
   if (workoutId === null) {
-    return res.status(400).json({ error: 'Invalid workout ID' })
+    return res.status(400).json({ error: 'Invalid workout ID' });
   }
 
   try {
@@ -257,51 +249,63 @@ router.patch('/:id/finish', async (req, res) => {
          finished_at AS "finishedAt",
          duration_min AS "durationMin"`,
       [workoutId, req.user.id],
-    )
+    );
 
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Active workout not found' })
+      return res.status(404).json({ error: 'Active workout not found' });
     }
 
-    res.json(rows[0])
+    res.json(rows[0]);
   } catch (error) {
-    console.error(error)
-    res.status(500).json({ error: 'Could not finish workout' })
+    console.error(error);
+    res.status(500).json({ error: 'Could not finish workout' });
   }
-})
+});
 
 // PATCH /api/workouts/:id/cancel
-// Anulowanie treningu
+// Anulowanie treningu (trwałe usunięcie z bazy)
 router.patch('/:id/cancel', async (req, res) => {
-  const workoutId = parseId(req.params.id)
+  const workoutId = parseId(req.params.id);
 
   if (workoutId === null) {
-    return res.status(400).json({ error: 'Invalid workout ID' })
+    return res.status(400).json({ error: 'Invalid workout ID' });
   }
 
+  const client = await pool.connect();
+
   try {
-    const { rows } = await pool.query(
-      `UPDATE workouts
-       SET
-         status = 'cancelled',
-         finished_at = NOW()
+    await client.query('BEGIN');
+
+    const { rows } = await client.query(
+      `SELECT id
+       FROM workouts
        WHERE id = $1
          AND user_id = $2
          AND status = 'active'
-       RETURNING id, status`,
+       FOR UPDATE`,
       [workoutId, req.user.id],
-    )
+    );
 
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Active workout not found' })
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Active workout not found' });
     }
 
-    res.json(rows[0])
+    await client.query('DELETE FROM workout_sets WHERE workout_id = $1', [workoutId]);
+
+    await client.query('DELETE FROM workouts WHERE id = $1', [workoutId]);
+
+    await client.query('COMMIT');
+
+    res.json({ id: workoutId, status: 'cancelled' });
   } catch (error) {
-    console.error(error)
-    res.status(500).json({ error: 'Could not cancel workout' })
+    await client.query('ROLLBACK');
+    console.error(error);
+    res.status(500).json({ error: 'Could not cancel workout' });
+  } finally {
+    client.release();
   }
-})
+});
 
 // GET /api/workouts/history
 // Historia treningów
@@ -326,13 +330,13 @@ router.get('/history', async (req, res) => {
       GROUP BY w.id, p.name
       ORDER BY w.started_at DESC`,
       [req.user.id],
-    )
+    );
 
-    res.json(rows)
+    res.json(rows);
   } catch (error) {
-    console.error(error)
-    res.status(500).json({ error: 'Could not load workout history' })
+    console.error(error);
+    res.status(500).json({ error: 'Could not load workout history' });
   }
-})
+});
 
-export default router
+export default router;
